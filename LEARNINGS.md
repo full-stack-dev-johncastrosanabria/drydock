@@ -30,6 +30,7 @@ Product repository: `~/Developer/tool-library`. One row per block, filled when t
 | Block | Tier | Attempts | Reviewer findings | Verify failures | TDD exemptions | User interventions | red-first (s) | CI (min) | Auto-merge wait (min) | Reached auto-merge? If not, why | Review file matches the reviewer's answer? |
 |---|---|---|---|---|---|---|---|---|---|---|---|
 | B01 | T1 | 2 (first stopped: wrong SDK on PATH) | 0 | 0 | 0 | 2: approve the merge, PATH | not measured | 1.0 | n/a | No: "block changes the harness", the PR carried unpushed base commits | not compared |
+| B02 | T2 | 1 | 4, none blocking | 0 | 0 | 2: the push (DNS) and the merge click | not measured | 0.9 | n/a (T2 stops for the user) | n/a | not compared |
 
 Per phase, what the prose did not cover or got wrong:
 
