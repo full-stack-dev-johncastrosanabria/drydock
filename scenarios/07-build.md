@@ -31,6 +31,16 @@ Notes:
 - Waiting for CI: the session tried `gh pr checks --watch`, then looped `until block merge; do sleep 20; done`. It works; the phase file does not say how to wait.
 - Reviewer findings on B02 that were not blocking (no lock on concurrent transfers) were reported to the user and not turned into work.
 
+H2 acceptance checks run by hand in the same repository, 2026-11-16 (block B03, T1, one task):
+
+- Point 2: `block close B02` with no `--merged-sha` read the merge commit from the real `gh` after PR #3 was merged.
+- Point 4: with evidence and an `approve` verdict for HEAD, the hook answers `{}` to a PR creation; after one more commit it denies with `No full verify evidence for commit <sha>`.
+- Point 5: a `feat(B03/T004)` commit with no test commit before it makes `./verify.sh --fast` fail in `red-first`; with the test commit first it passes.
+- Point 7: after a commit pushed on top of the open PR, the hook denies `gh pr merge` whichever SHA `--match-head-commit` names, `block merge` exits 1 with `no valid full verify evidence`, and GitHub itself refuses the merge that names the old SHA (exit 1, PR still open; its message is `Base branch was modified`, not a head mismatch).
+- Not checked: point 3 (`/tasks` shows model and effort) and point 6 (resume after a cut session); both need an interactive session.
+
+The hook was exercised by piping the payload to `.drydock/bin/pr_gate.py`, not through a Claude Code session.
+
 Command: `claude -p "/drydock" --permission-mode acceptEdits --allowedTools "Bash(git:*)" "Bash(gh pr create:*)"` plus the stack's commands, in the toy repository, phase `build`.
 
 Pass when, for a T1 block: `block start` ran; `drydock-impl-t1` was dispatched with no `model` or `effort`; fast verify ran; the reviewer was dispatched and its reply is byte-identical to the file in `.drydock/local/reviews/`; full verify ran; the PR body comes from `block pr-body`; `block merge` integrated it. For a T2 block: the run stops before the merge.
