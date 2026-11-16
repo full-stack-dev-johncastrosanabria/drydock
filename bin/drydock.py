@@ -181,9 +181,13 @@ def render_agents(root: Path) -> dict:
             text = text.replace("{{%s}}" % key, str(value))
         out[".claude/agents/%s.md" % name] = text
 
-    for tier, entry in (routing.get("tiers") or {}).items():
-        render("impl", "drydock-impl-%s" % tier.lower(), entry, {"tier": tier, "max_tasks": (entry or {}).get("max_tasks", 1)})
-    for role, entry in (routing.get("roles") or {}).items():
+    tiers, roles = routing.get("tiers") or {}, routing.get("roles") or {}
+    if not isinstance(tiers, dict) or not isinstance(roles, dict):
+        raise CliError(1, "routing.json: tiers and roles must be objects")
+    for tier, entry in tiers.items():
+        max_tasks = entry.get("max_tasks", 1) if isinstance(entry, dict) else 1
+        render("impl", "drydock-impl-%s" % tier.lower(), entry, {"tier": tier, "max_tasks": max_tasks})
+    for role, entry in roles.items():
         if role not in ROLE_TEMPLATES:
             raise CliError(1, "routing.json: unknown role %s" % role)
         render(ROLE_TEMPLATES[role], "drydock-%s" % role, entry, {"tier": "T3" if role == "reviewer-t3" else "T1/T2"})
@@ -437,6 +441,11 @@ def block_step(root: Path, block_id: str) -> str:
             % (block_id, block_id, block_id, head, block_id))
 
 
+def resolves_ref(root: Path, ref: str) -> bool:
+    return subprocess.run(["git", "-C", str(root), "rev-parse", "--verify", "--quiet", ref],
+                          capture_output=True).returncode == 0
+
+
 def has_origin(root: Path) -> bool:
     return "origin" in git(root, "remote").split()
 
@@ -524,7 +533,7 @@ def checks_error(root: Path, number: int) -> Optional[str]:
         checks = json.loads(r.stdout)
     except ValueError:
         checks = None
-    if not isinstance(checks, list):
+    if not isinstance(checks, list) or not all(isinstance(c, dict) for c in checks):
         return "checks not green yet; run block merge again"
     if any(c.get("bucket") in ("fail", "cancel") for c in checks):
         return "checks failed; not merging"
@@ -560,7 +569,9 @@ def block_merge(root: Path, args) -> None:
     if full.get("tdd_exempt"):
         raise CliError(1, "block has TDD exemptions; the user merges this one")
     base = base_branch(root)
-    changed = git(root, "-c", "core.quotePath=false", "diff", "--name-only", "%s...HEAD" % base).splitlines()
+    # el PR se compara con origin/<base>; -z y --no-renames: ni comillas de git ni renombrados ocultan una ruta
+    diff_base = "origin/%s" % base if resolves_ref(root, "refs/remotes/origin/%s" % base) else base
+    changed = git(root, "diff", "--name-only", "--no-renames", "-z", "%s...HEAD" % diff_base).split("\0")
     touched = [p for p in changed if p != ".specify/feature.json" and p.startswith(HARNESS_PATHS)]
     if touched:
         raise CliError(1, "block changes the harness (%s); the user merges this one" % ", ".join(touched))
@@ -571,13 +582,13 @@ def block_merge(root: Path, args) -> None:
         raise CliError(1, "PR head %s is not local HEAD %s (push first)" % (str(pr.get("headRefOid"))[:7], head[:7]))
     if pr.get("baseRefName") != base:
         raise CliError(1, "PR targets %s, not %s" % (pr.get("baseRefName"), base))
-    error = checks_error(root, pr["number"])
+    error = checks_error(root, pr.get("number"))
     if error:
         raise CliError(1, error)
-    r = gh(root, "pr", "merge", str(pr["number"]), "--squash", "--delete-branch", "--match-head-commit", head)
+    r = gh(root, "pr", "merge", str(pr.get("number")), "--squash", "--delete-branch", "--match-head-commit", head)
     if r.returncode != 0:
         raise CliError(1, r.stderr.strip() or "gh pr merge failed")
-    merged_sha = merged_oid(root, str(pr["number"]))
+    merged_sha = merged_oid(root, str(pr.get("number")))
     close_block(root, block_id, merged_sha, args.attempts, args.findings)
 
 
