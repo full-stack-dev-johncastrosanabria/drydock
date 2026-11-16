@@ -1,4 +1,6 @@
-from helpers import BlocksCase, valid_plan
+import subprocess, sys
+
+from helpers import CLI, BlocksCase, valid_plan
 
 class ReviewTests(BlocksCase):
     def setUp(self):
@@ -71,3 +73,10 @@ class ReviewTests(BlocksCase):
         r = self.cli("review", "record", "B01", "--sha", self.head(), stdin="verdict: approve\n\ncafé ✓\n")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual((self.repo / f".drydock/local/reviews/B01-{self.head()}.md").read_bytes(), "verdict: approve\n\ncafé ✓\n".encode())
+
+    def test_review_record_rejects_non_utf8(self):
+        self.write_evidence(mode="fast")
+        r = subprocess.run([sys.executable, str(CLI), "review", "record", "B01", "--sha", self.head()],
+                           cwd=str(self.repo), input=b"verdict: approve\n\xff\n", capture_output=True)
+        self.assertEqual((r.returncode, b"Traceback" in r.stderr), (1, False), r.stderr)
+        self.assertFalse((self.repo / ".drydock/local/reviews").exists())

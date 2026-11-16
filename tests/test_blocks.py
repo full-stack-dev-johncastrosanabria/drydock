@@ -95,3 +95,19 @@ class ValidateTests(BlocksCase):
         self.write_json(".drydock/blocks.json", valid_plan())
         self.assertEqual(self.cli("gate", "pass", "blocks").returncode, 0)
         self.assertEqual(self.state()["phase"], "build")
+
+    def test_block_entries_must_be_objects(self):
+        r = self.validate(plan("B01"))
+        self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)
+        self.set_phase("build", slice="001-skeleton")
+        for command in ("status", "render-state"):
+            r = self.cli(command)
+            self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)
+
+    def test_wrong_json_types_are_errors_not_tracebacks(self):
+        for bad in (plan(block("B01", [{"id": "T001", "score": 3}])), plan({**block("B01", []), "tasks": ["T001"]})):
+            r = self.validate(bad)
+            self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)
+        self.write_json(".drydock/routing.json", [])
+        r = self.validate(valid_plan())
+        self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)

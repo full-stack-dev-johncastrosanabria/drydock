@@ -26,6 +26,10 @@ class StateTests(RepoCase):
             self.assertEqual(r.returncode, 2)
             self.assertIn("not a git repository", r.stderr)      # sin esto pasa en vacío: python sale 2 si el script no existe
 
+    def test_git_missing_is_an_error_not_a_traceback(self):
+        r = self.cli("status", env={"PATH": str(self.tmp)})              # un directorio sin git
+        self.assertEqual((r.returncode, r.stderr.strip()), (2, "error: git not found"))
+
     def test_status(self):
         r = self.cli("status")
         self.assertEqual(r.returncode, 2)
@@ -39,6 +43,15 @@ class StateTests(RepoCase):
         r = self.cli("status")
         self.assertEqual(r.returncode, 2)
         self.assertIn("state unreadable", r.stderr)
+
+    def test_state_with_wrong_value_types_is_unreadable(self):
+        self.cli("init")
+        good = self.state()
+        for bad in ({"gates": None}, {"slices_done": None}):
+            self.write_json(".drydock/state.json", {**good, **bad})
+            r = self.cli("gate", "pass", "requirements")
+            self.assertEqual(r.returncode, 2, r.stderr)
+            self.assertIn("state unreadable", r.stderr)
 
     def test_status_soft_never_fails(self):
         r = self.cli("status", "--soft")
@@ -103,6 +116,13 @@ class StateTests(RepoCase):
         self.write("specs/001-skeleton/spec.md", "# spec\n")
         self.assertEqual(self.cli("slice", "set", "001-skeleton").returncode, 0)
         self.assertEqual(self.state()["slice"], "001-skeleton")
+
+    def test_slice_set_rejects_ids_that_are_not_a_directory_name(self):
+        self.set_phase("specs")
+        (self.repo / "specs" / "001-skeleton").mkdir(parents=True)
+        for bad in ("..", ".", "", str(self.tmp), "001-skeleton/.."):
+            r = self.cli("slice", "set", bad)
+            self.assertEqual((r.returncode, self.state()["slice"]), (1, None), bad)
 
     def test_review_closes(self):
         self.set_phase("review")
