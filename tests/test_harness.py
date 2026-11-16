@@ -113,6 +113,7 @@ class HarnessTests(RepoCase):
         self.assertEqual(self.cli("gate", "pass", "prepare").returncode, 1)
         self.assertEqual(self.state()["phase"], "prepare")
         self.install()
+        self.cli("agents", "render")
         self.assertEqual(self.cli("gate", "pass", "prepare").returncode, 0)
         self.assertEqual(self.state()["phase"], "specs")
 
