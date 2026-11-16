@@ -13,6 +13,7 @@ Make the repository ready for agents to build in: a verify script that is proven
    - `steps`: format, build and unit in mode `fast`; integration in mode `full`. Use the tools `stack.md` names, at its versions. A tool the stack does not name needs the user's yes and a row in `stack.md`.
    - `red`: the command that runs the unit tests. `src_globs` and `test_globs`: the real layout, as `stack.md` describes it.
    - `base_branch`, if it is not `main`.
+   - Exclude `.drydock/` from the stack's formatter and linter in their own configuration. The scripts there are the harness's; never reformat them to make a step pass.
 3. Give the toolchain what it needs to run, and nothing else: the project or package manifest, the lockfile, and one placeholder test that passes. Models, settings, endpoints and screens belong to slice 0, not here.
 4. Add the runtime setup at the stack's version to `.github/workflows/verify.yml`. The workflow runs `./verify.sh` and nothing else; it never deploys.
 5. Add to `.gitignore` what the stack generates (build output, caches, virtual environments) and any directory a tool on this machine leaves in the repository. `block start` refuses to run with unknown untracked files.
