@@ -806,6 +806,26 @@ def cmd_harness(root: Path, args) -> None:
     ensure_gitignore(root)
 
 
+def cmd_doc_new(root: Path, args) -> None:
+    """Copies a document template into the product: a session cannot read files outside the repository it works in."""
+    text = (templates_dir() / "docs" / ("%s.md" % args.kind)).read_text()
+    if args.kind == "adr":
+        if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", args.slug or ""):
+            raise CliError(1, "adr needs a slug of lowercase words joined by hyphens, e.g. use-sqlite")
+        numbers = [int(p.name[:4]) for p in (root / "docs" / "adr").glob("[0-9][0-9][0-9][0-9]-*.md")]
+        number = "%04d" % (max(numbers, default=0) + 1)
+        rel, text = "docs/adr/%s-%s.md" % (number, args.slug), text.replace("<NNNN>", number)
+    elif args.slug:
+        raise CliError(1, "only adr takes a slug")
+    else:
+        rel = "docs/drydock/%s.md" % args.kind
+    if (root / rel).exists():
+        raise CliError(1, "%s already exists" % rel)
+    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+    (root / rel).write_text(text)
+    print(rel)
+
+
 def cmd_block(root: Path, args) -> None:
     if args.sub == "start":
         block_start(root, args.id)
@@ -861,6 +881,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_harness)
     sub.add_parser("agents").add_subparsers(dest="sub", required=True).add_parser("render").set_defaults(fn=cmd_agents)
+    p = sub.add_parser("doc").add_subparsers(dest="sub", required=True).add_parser("new")
+    p.add_argument("kind", choices=("brief", "stack", "audit", "adr"))
+    p.add_argument("slug", nargs="?")
+    p.set_defaults(fn=cmd_doc_new)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sub.add_parser("blocks").add_subparsers(dest="sub", required=True).add_parser("validate")
     p.set_defaults(fn=cmd_blocks)
