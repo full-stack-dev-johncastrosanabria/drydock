@@ -83,8 +83,14 @@ class PrGateTests(RepoCase):
         other.mkdir()
         for cmd in (f"cd {other} && gh pr create -R o/r --fill", f"cd {other} && GH_REPO=o/r gh pr create",
                     f"(cd {other}); {PR}", f"cd {other} && cd {self.repo} && {PR}", f"cd {other}; {PR}",
-                    f"cd {other}/missing && {PR}"):
+                    f"cd {other}/missing && {PR}", f"cd .git && {PR}", f"cd '$TMPDIR' && true; {PR}", f'cd "~" && {PR}',
+                    f"cd {other} && pushd {self.repo} && {PR}", f"cd {other} && chdir {self.repo} && {PR}",
+                    f"cd {other} && GIT_DIR={self.repo}/.git {PR}", f"cd {other} && true & {PR}",
+                    f"cd {other} && true | {PR}"):
             self.assertEqual(kind(self.gate(cmd)), "deny", cmd)
+        for cmd in ("cd .git && git push origin main", f"cd {other} && git --git-dir={self.repo}/.git push origin main",
+                    f"cd {other} && git -C {self.repo} push origin main"):
+            self.assertEqual(kind(self.gate(cmd)), "ask", cmd)
 
     def test_unmanaged_repo_ignored(self):
         shutil.rmtree(self.repo / ".drydock")

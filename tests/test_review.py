@@ -48,3 +48,26 @@ class ReviewTests(BlocksCase):
         for needle in ("B01", "Tier: T1", "T001 Create solution structure", "verdict: approve", "LGTM", "pure rename", self.head()[:7]):
             self.assertIn(needle, r.stdout)
         self.assertEqual(self.cli("block", "pr-body", "B01").stdout, r.stdout)
+
+    def test_pr_body_refuses_wrong_state_and_bad_inputs(self):
+        self.write_evidence(mode="fast")
+        self.record("verdict: approve\n")
+        self.write_evidence(mode="full", sha="0" * 40)
+        (self.repo / f".drydock/local/evidence/{'0' * 40}.full.json").rename(self.repo / f".drydock/local/evidence/{self.head()}.full.json")
+        self.assertEqual(self.cli("block", "pr-body", "B01").returncode, 1)      # la evidencia es de otro commit
+        self.write_evidence(mode="full")
+        self.assertEqual(self.cli("block", "pr-body", "B01").returncode, 0)
+        self.assertEqual(self.cli("block", "pr-body", "B02").returncode, 1)      # no es el bloque en curso
+        self.write_evidence(mode="full", tdd_exempt=["x"])
+        bad = self.cli("block", "pr-body", "B01")
+        self.assertEqual((bad.returncode, "Traceback" in bad.stderr), (1, False))
+        self.write_evidence(mode="full")
+        (self.repo / "specs/001-skeleton/tasks.md").unlink()
+        gone = self.cli("block", "pr-body", "B01")
+        self.assertEqual((gone.returncode, "Traceback" in gone.stderr), (1, False))
+
+    def test_review_record_keeps_bytes(self):
+        self.write_evidence(mode="fast")
+        r = self.cli("review", "record", "B01", "--sha", self.head(), stdin="verdict: approve\n\ncafé ✓\n")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.repo / f".drydock/local/reviews/B01-{self.head()}.md").read_bytes(), "verdict: approve\n\ncafé ✓\n".encode())
