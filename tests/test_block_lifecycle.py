@@ -108,4 +108,5 @@ class BlockLifecycleTests(BlocksCase):
             b["status"] = "done"
         self.write_json(".drydock/blocks.json", done)
         self.assertIn("gate pass build", self.status())
+        self.write_evidence(mode="deploy")
         self.assertEqual(self.cli("gate", "pass", "build", "--next", "review").returncode, 0)

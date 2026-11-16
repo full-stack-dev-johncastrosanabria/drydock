@@ -94,6 +94,7 @@ class StateTests(RepoCase):
         self.set_phase("build", slice="001-skeleton")
         self.write_json(".drydock/blocks.json", {"version": 1, "slice": "001-skeleton",
                                                  "tasks_file": "specs/001-skeleton/tasks.md", "blocks": []})
+        self.write_evidence(mode="deploy")
         self.assertEqual(self.cli("gate", "pass", "build").returncode, 1)
         self.assertEqual(self.cli("gate", "pass", "build", "--next", "specs").returncode, 0)
         s = self.state()
