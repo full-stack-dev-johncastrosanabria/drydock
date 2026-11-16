@@ -25,3 +25,13 @@ class DocTests(RepoCase):
         for bad in ((), ("../x",), ("Has Space",), ("",)):
             self.assertEqual(self.cli("doc", "new", "adr", *bad).returncode, 1, bad)
         self.assertEqual(self.cli("doc", "new", "brief", "extra").returncode, 1)
+
+    def test_doc_new_agent_instruction_files(self):
+        for kind, rel in (("agents", "AGENTS.md"), ("claude", "CLAUDE.md"), ("claude-local", "CLAUDE.local.md"),
+                          ("skills", "docs/drydock/skills.md")):
+            r = self.cli("doc", "new", kind)
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, rel), r.stderr)
+            self.assertLessEqual(len((self.repo / rel).read_text().splitlines()), 60, rel)
+            self.assertEqual(self.cli("doc", "new", kind).returncode, 1)                 # nunca sobrescribe
+        self.assertEqual((self.repo / "CLAUDE.md").read_text().splitlines()[0], "@AGENTS.md")
+        self.assertIn("CLAUDE.local.md", (self.repo / ".gitignore").read_text().splitlines())

@@ -60,6 +60,26 @@ class HarnessTests(RepoCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn("dotnet", r.stderr)
 
+    def test_generic_stack_installs_a_harness_to_fill_in(self):
+        r = self.cli("harness", "install", "--stack", "generic")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.read_json(".drydock/verify.json")["steps"])
+        workflow = (self.repo / ".github/workflows/verify.yml").read_text()
+        self.assertIn("./verify.sh", workflow)
+        self.assertNotIn("dotnet", workflow)
+
+    def test_doctor_checks_agent_instruction_files(self):
+        self.install()
+        self.write("AGENTS.md", "rule\n" * 61)
+        self.write("CLAUDE.md", "# Claude\n@AGENTS.md\n")
+        r = self.cli("doctor")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("AGENTS.md has 61 lines (limit 60)", r.stdout + r.stderr)
+        self.assertIn("CLAUDE.md does not start with @AGENTS.md", r.stdout + r.stderr)
+        self.write("AGENTS.md", "rule\n" * 60)
+        self.write("CLAUDE.md", "@AGENTS.md\n")
+        self.assertEqual(self.cli("doctor").returncode, 0)
+
     def test_doctor_ok(self):
         self.install()
         r = self.cli("doctor")
