@@ -34,3 +34,7 @@ Per phase, what the prose did not cover or got wrong:
 
 | Phase | What happened | Rule to add, tighten or delete |
 |---|---|---|
+| requirements | Twelve questions, one per message, each with a default; brief has the template's sections, two `[assumed]`, no technology; the session did not run the gate without approval. Defects: it proposed a criterion nobody can measure ("by eye"), then copied the phase file's own example ("under 1 minute") into the brief, where the app's data cannot measure it. | Change the example in "Common mistakes" to one that names its measurement; add: each criterion says where its number comes from. |
+| requirements | First proposal of slice 0 held a whole feature; the user had to push back. | Tighten: slice 0 contains no complete capability of the scope, only the path through every layer. |
+| requirements | Gaps a read of the brief found and the questions did not: no email to the neighbour when the admin approves or rejects the registration, none to the admin when one arrives, and nothing on how a neighbour signs in or recovers access. | Add a closing step: walk each user's first visit to their first result and list every moment someone waits for someone else; each needs a notice or a line in out of scope. |
+| requirements | Only `docs/drydock/brief.md` was committed; `.claude/`, `.drydock/`, `.gitignore` and `PROJECT_STATE.md` from `init` stay untracked until phase 4, and each gate changes them. | Say in phase 1 that the brief's commit includes what `init` created. |
