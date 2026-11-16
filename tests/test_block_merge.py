@@ -128,3 +128,10 @@ class BlockMergeTests(BlocksCase):
         self.git("merge", "-q", "--no-edit", "main")
         self.reviewed("chore: after merge")
         self.refused("block changes the harness (CLAUDE.md)")
+
+    def test_refuses_block_that_edits_its_own_plan(self):               # p. ej. un T2 que se baja a T1
+        p = self.read_json(".drydock/blocks.json")
+        p["blocks"][0]["title"] = "edited"
+        self.write_json(".drydock/blocks.json", p)
+        self.reviewed("chore: edit plan")
+        self.refused("block changes its own plan")
