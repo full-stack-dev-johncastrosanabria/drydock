@@ -21,7 +21,7 @@ if args[:2] == ["pr", "checks"]:
     table = {
         "pass": ([verify("pass")], 0),
         "fail": ([verify("fail")], 1),
-        "pending": ([verify("pending")], 8),
+        "pending": ([verify("pending")], 0),
         "other": ([{"name": "lint", "bucket": "pass", "workflow": "lint"}], 0),
         "skipped": ([verify("pass"), {"name": "lint", "bucket": "skipping", "workflow": "lint"}], 0),
     }
