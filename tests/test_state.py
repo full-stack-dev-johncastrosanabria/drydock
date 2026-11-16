@@ -125,8 +125,13 @@ class StateTests(RepoCase):
             r = self.cli("slice", "set", bad)
             self.assertEqual((r.returncode, self.state()["slice"]), (1, None), bad)
 
-    def test_review_closes(self):
+    def closable_review(self):                                         # clon limpio en verde y despliegue del HEAD
+        self.install_verify({"steps": [{"name": "unit", "mode": "fast", "run": "true"}]})
         self.set_phase("review")
+        self.write_evidence(mode="deploy")
+
+    def test_review_closes(self):
+        self.closable_review()
         self.assertEqual(self.cli("gate", "pass", "review").returncode, 0)
         self.assertEqual(self.state()["phase"], "closed")
         self.assertEqual(self.cli("gate", "pass", "review").returncode, 1)
@@ -144,6 +149,6 @@ class StateTests(RepoCase):
         self.assertEqual(r.returncode, 0, r.stderr)
         expected = (ROOT / "phases" / "1-requirements.md").read_text() + "\n" + (ROOT / "adapters" / "claude.md").read_text()
         self.assertEqual(r.stdout, expected)
-        self.set_phase("review")
-        self.cli("gate", "pass", "review")
+        self.closable_review()
+        self.assertEqual(self.cli("gate", "pass", "review").returncode, 0)
         self.assertEqual(self.cli("status", "--soft", "--phase").stdout, "")     # closed: no phase file
