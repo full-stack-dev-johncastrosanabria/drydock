@@ -1,0 +1,14 @@
+name: verify
+on:
+  pull_request:
+  push:
+    branches: [main]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # Add here the step that installs the runtime at the version in docs/drydock/stack.md.
+      - run: ./verify.sh

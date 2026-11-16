@@ -241,6 +241,12 @@ def doctor_report(root: Path) -> tuple:
                     errors.append("%s is missing or differs from routing.json (run agents render)" % rel)
         except CliError as e:
             errors.append(e.message)
+    for rel in ("AGENTS.md", "CLAUDE.md"):               # loaded into every session: a long file crowds out the task
+        lines = (root / rel).read_text().splitlines() if (root / rel).is_file() else []
+        if len(lines) > 60:
+            errors.append("%s has %d lines (limit 60)" % (rel, len(lines)))
+        if rel == "CLAUDE.md" and lines and lines[0].strip() != "@AGENTS.md":
+            errors.append("CLAUDE.md does not start with @AGENTS.md")
     for var in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE"):
         if os.environ.get(var):
             warnings.append("warning: %s is set and overrides routing.json" % var)
@@ -809,9 +815,14 @@ def cmd_harness(root: Path, args) -> None:
     ensure_gitignore(root)
 
 
+DOC_KINDS = {"agents": ("AGENTS.md.tmpl", "AGENTS.md"), "claude": ("CLAUDE.md.tmpl", "CLAUDE.md"),
+             "claude-local": ("CLAUDE.local.md.tmpl", "CLAUDE.local.md")}
+
+
 def cmd_doc_new(root: Path, args) -> None:
     """Copies a document template into the product: a session cannot read files outside the repository it works in."""
-    text = (templates_dir() / "docs" / ("%s.md" % args.kind)).read_text()
+    source, rel = DOC_KINDS.get(args.kind, ("docs/%s.md" % args.kind, "docs/drydock/%s.md" % args.kind))
+    text = (templates_dir() / source).read_text()
     if args.kind == "adr":
         if not re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", args.slug or ""):
             raise CliError(1, "adr needs a slug of lowercase words joined by hyphens, e.g. use-sqlite")
@@ -820,12 +831,15 @@ def cmd_doc_new(root: Path, args) -> None:
         rel, text = "docs/adr/%s-%s.md" % (number, args.slug), text.replace("<NNNN>", number)
     elif args.slug:
         raise CliError(1, "only adr takes a slug")
-    else:
-        rel = "docs/drydock/%s.md" % args.kind
     if (root / rel).exists():
         raise CliError(1, "%s already exists" % rel)
     (root / rel).parent.mkdir(parents=True, exist_ok=True)
     (root / rel).write_text(text)
+    if rel == "CLAUDE.local.md":                          # personal: never versioned
+        ignore = root / ".gitignore"
+        lines = ignore.read_text() if ignore.exists() else ""
+        if rel not in lines.splitlines():
+            ignore.write_text(lines + ("" if not lines or lines.endswith("\n") else "\n") + rel + "\n")
     print(rel)
 
 
@@ -885,7 +899,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_harness)
     sub.add_parser("agents").add_subparsers(dest="sub", required=True).add_parser("render").set_defaults(fn=cmd_agents)
     p = sub.add_parser("doc").add_subparsers(dest="sub", required=True).add_parser("new")
-    p.add_argument("kind", choices=("brief", "stack", "audit", "adr"))
+    p.add_argument("kind", choices=("brief", "stack", "audit", "adr", "skills", "agents", "claude", "claude-local"))
     p.add_argument("slug", nargs="?")
     p.set_defaults(fn=cmd_doc_new)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)

@@ -1,0 +1,26 @@
+# <product>
+
+<One sentence: what the product is and who uses it.>
+
+## Commands
+- `./verify.sh --fast`: <format, build and unit tests>. Run it before every commit.
+- `./verify.sh`: the fast steps plus <integration tests>. It must pass before a pull request; CI runs the same script.
+- Run the product locally: `<command>`
+
+## Layout
+- `<src dir>/`: <what lives there>
+- `<test dir>/`: <what lives there>
+- `specs/<slice>/`: spec, plan and tasks of each slice.
+- `docs/drydock/`: brief, stack and audit. `docs/adr/`: one decision per file.
+
+## Rules
+- Test first: for each task, a `test(<block>/<task>): ...` commit that fails, then `feat(<block>/<task>): ...` that makes it pass. `verify.sh` rejects code without its failing test.
+- Work on `block/<id>` branches. Never commit to or push `<base branch>` directly.
+- Dependencies point inwards: <the layer rule of stack.md, e.g. domain imports nothing from web or persistence>.
+- Use the versions in `docs/drydock/stack.md`. A new dependency or a version change needs an ADR and the user's approval.
+- Keep to the task: no refactors, features or files the task does not ask for.
+
+## Never
+- Edit `verify.sh`, `.drydock/`, `.claude/` or `.github/workflows/` inside a block.
+- Add a `TDD-Exempt` trailer to skip a test that can be written.
+- Deploy: the user runs the deploy command.

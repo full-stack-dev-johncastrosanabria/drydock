@@ -1,0 +1,12 @@
+{
+  "base_branch": "main",
+  "src_globs": ["src/*"],
+  "test_globs": ["tests/*"],
+  "red": "echo 'set \"red\" in .drydock/verify.json to the command that runs the unit tests' && exit 1",
+  "steps": [
+    {"name": "format", "mode": "fast", "run": "echo 'replace the format step in .drydock/verify.json' && exit 1"},
+    {"name": "build", "mode": "fast", "run": "echo 'replace the build step in .drydock/verify.json' && exit 1"},
+    {"name": "unit", "mode": "fast", "run": "echo 'replace the unit step in .drydock/verify.json' && exit 1"},
+    {"name": "integration", "mode": "full", "run": "echo 'replace the integration step in .drydock/verify.json' && exit 1"}
+  ]
+}
