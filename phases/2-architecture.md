@@ -5,15 +5,15 @@ Decide with the user how the product is built and where it runs, with every vers
 
 ## Inputs
 - `docs/drydock/brief.md`, approved in phase 1.
-- `templates/docs/stack.md` and `templates/docs/adr.md` in the skill directory.
+- `drydock.py doc new stack` and `drydock.py doc new adr <slug>`: write the stack document and each numbered ADR into the product.
 
 ## Steps
 1. Consult the user one decision at a time, in this order: development machine; deployment target and mechanism; languages and frameworks; database and migrations; architectural style and modules; testing per layer; CI. For each, propose one option with its reason and the alternative you rejected, and wait for the answer.
 2. Size every proposal to the brief: its users, its constraints, its slices. An option the brief does not need is the wrong option.
 3. Pin each component to an exact version (`5.2.8`, not "current LTS"). Open the official page that states it now; do not answer from memory. Record the URL, today's date and the end-of-support date. A row without a source and a date is not finished, and the phase does not close with one.
 4. Settle deployment here: the target, one explicit command the user runs, and a smoke check that proves the deployed product answers. Never a workflow that deploys on a push to the base branch: blocks merge on their own, and each merge would ship without approval.
-5. Copy `templates/docs/stack.md` to `docs/drydock/stack.md` and fill it. Write one ADR per decision in `docs/adr/NNNN-<slug>.md` from the ADR template.
-6. Commit on the base branch (`docs: stack and ADRs`) and show the Components table to the user.
+5. Run `drydock.py doc new stack` and fill `docs/drydock/stack.md`. For each decision run `drydock.py doc new adr <slug>` and fill the file it prints. Keep the sections of both as they come; add none and drop none.
+6. Commit once on the base branch (`docs: stack and ADRs`) and show the Components table to the user.
 
 ## Outputs
 `docs/drydock/stack.md` and `docs/adr/*.md`, committed.
