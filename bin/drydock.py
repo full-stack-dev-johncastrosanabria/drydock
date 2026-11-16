@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tempfile
 import time
 from datetime import datetime, timezone
 from pathlib import Path
@@ -32,7 +33,7 @@ NEXT = {
     "specs": "Run the Spec Kit chain for the next slice and drydock.py slice set <id>, then run: drydock.py gate pass specs",
     "blocks": "Write .drydock/blocks.json and run drydock.py blocks validate, then run: drydock.py gate pass blocks",
     "build": "Start the next pending block: drydock.py block start <id>",
-    "review": "Run the final review and drydock.py clean-clone, then run: drydock.py gate pass review",
+    "review": "Run the final review, then: drydock.py gate pass review (or --next specs for a correction slice)",
     "closed": "Nothing: the project is closed",
 }
 
@@ -715,6 +716,25 @@ def deploy_errors(root: Path) -> list:
     return ["no passing deploy evidence for %s (%s): run drydock.py deploy" % (base, sha[:12])]
 
 
+def clean_clone(root: Path) -> int:
+    """Runs verify on what git has, without the files only this machine has."""
+    with tempfile.TemporaryDirectory() as tmp:
+        clone = os.path.join(tmp, "clone")
+        git(root, "clone", "-q", str(root), clone)
+        return subprocess.run(["./verify.sh"], cwd=clone).returncode
+
+
+def cmd_clean_clone(root: Path, args) -> int:
+    if clean_clone(root) != 0:
+        raise CliError(1, "clean-clone: fail")
+    print("clean-clone: pass")
+    return 0
+
+
+def review_gate_errors(root: Path) -> list:
+    return deploy_errors(root) or ([] if clean_clone(root) == 0 else ["verify fails in a clean clone: run drydock.py clean-clone"])
+
+
 def cmd_deploy(root: Path, args) -> int:
     config = load_json(root / ".drydock" / "deploy.json", None)
     if not isinstance(config, dict) or not all(isinstance(config.get(k), str) and config[k].strip() for k in ("deploy", "smoke")):
@@ -760,6 +780,7 @@ GATE_CHECKS["prepare"] = lambda root: doctor_report(root)[0]
 GATE_CHECKS["blocks"] = validate_blocks
 GATE_CHECKS["specs"] = specs_gate_errors
 GATE_CHECKS["build"] = build_gate_errors
+GATE_CHECKS["review"] = review_gate_errors
 
 
 def cmd_init(root: Path, args) -> None:
@@ -794,13 +815,23 @@ def cmd_gate_pass(root: Path, args) -> None:
     phase = args.phase
     if state["phase"] != phase:
         raise CliError(1, "current phase is %s, not %s" % (state["phase"], phase))
-    check = GATE_CHECKS.get(phase)
+    reopen = phase == "review" and args.next == "specs"   # a correction slice: nothing is closed, so nothing is checked
+    if phase == "review" and args.next == "review":
+        raise CliError(1, "in review, --next only takes specs")
+    check = None if reopen else GATE_CHECKS.get(phase)
     if check:
         errors = check(root)
         if errors:
             for error in errors:
                 print("error: %s" % error, file=sys.stderr)
             return 1
+    if reopen:
+        for p in ("specs", "blocks", "build", "review"):
+            state["gates"][p] = None
+        state["phase"] = "specs"
+        save_state(root, state)
+        print("review reopened -> specs")
+        return
     if (phase == "build") != (args.next is not None):
         raise CliError(1, "--next is required in build and only valid there" if phase == "build"
                        else "--next is only valid in build")
@@ -955,6 +986,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("slug", nargs="?")
     p.set_defaults(fn=cmd_doc_new)
     sub.add_parser("deploy").set_defaults(fn=cmd_deploy)
+    sub.add_parser("clean-clone").set_defaults(fn=cmd_clean_clone)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sub.add_parser("blocks").add_subparsers(dest="sub", required=True).add_parser("validate")
     p.set_defaults(fn=cmd_blocks)
