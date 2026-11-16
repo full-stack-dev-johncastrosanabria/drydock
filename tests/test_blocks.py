@@ -50,7 +50,11 @@ class ValidateTests(BlocksCase):
         self.set_phase("specs")
         self.assertEqual(self.cli("gate", "pass", "specs").returncode, 1)            # sin rebanada
         self.set_phase("specs", slice="001-skeleton")
-        self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)            # BlocksCase ya escribió tasks.md
+        r = self.cli("gate", "pass", "specs")                                       # BlocksCase ya escribió tasks.md
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("analysis report not found: specs/001-skeleton/analysis.md", r.stderr)
+        self.write("specs/001-skeleton/analysis.md", "No CRITICAL findings.\n")
+        self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)
         self.assertEqual(self.state()["phase"], "blocks")
 
     def test_score_range(self):
