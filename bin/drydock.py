@@ -465,12 +465,97 @@ def close_block(root: Path, block_id: str, merged_sha: str, attempts: int, findi
     print("closed %s on %s at %s" % (block_id, base, merged_sha[:7]))
 
 
+HARNESS_PATHS = (".drydock/verify.json", ".drydock/deploy.json", ".drydock/routing.json", ".drydock/bin/", "verify.sh",
+                 ".claude/settings.json", ".claude/agents/", ".github/workflows/",
+                 "AGENTS.md", "CLAUDE.md", ".claude/skills/", ".specify/")   # un bloque que las toca no se auto-integra
+
+
+def gh(root: Path, *args: str) -> subprocess.CompletedProcess:
+    try:
+        return subprocess.run(["gh", *args], cwd=str(root), capture_output=True, text=True)
+    except FileNotFoundError:
+        raise CliError(1, "gh not found")
+
+
+def checks_error(root: Path, number: int) -> Optional[str]:
+    r = gh(root, "pr", "checks", str(number), "--json", "name,bucket,workflow")   # el código de salida de gh no se usa
+    try:
+        checks = json.loads(r.stdout)
+    except ValueError:
+        checks = None
+    if not isinstance(checks, list):
+        return "checks not green yet; run block merge again"
+    if any(c.get("bucket") in ("fail", "cancel") for c in checks):
+        return "checks failed; not merging"
+    verified = any(c.get("workflow") == "verify" and c.get("bucket") == "pass" for c in checks)
+    if not verified or any(c.get("bucket") not in ("pass", "skipping") for c in checks):
+        return "checks not green yet; run block merge again"
+    return None
+
+
+def pr_json(root: Path, ref: str, fields: str) -> dict:
+    r = gh(root, "pr", "view", ref, "--json", fields)
+    try:
+        data = json.loads(r.stdout)
+    except ValueError:
+        data = None
+    if r.returncode != 0 or not isinstance(data, dict):
+        raise CliError(1, r.stderr.strip() or "gh pr view failed")
+    return data
+
+
+def block_merge(root: Path, args) -> None:
+    block_id = args.id
+    state = load_state(root)
+    if state["current_block"] != block_id or git(root, "rev-parse", "--abbrev-ref", "HEAD") != "block/%s" % block_id:
+        raise CliError(1, "block %s is not the current block on branch block/%s" % (block_id, block_id))
+    entry = find_block(load_blocks(root), block_id)
+    if entry.get("tier") != "T1":
+        raise CliError(1, "only T1 blocks merge automatically")
+    head = git(root, "rev-parse", "HEAD")
+    full = evidence(root, head, "full")
+    if not (full and full.get("result") == "pass" and full.get("dirty") is False):
+        raise CliError(1, "no valid full verify evidence for %s" % head[:7])
+    if full.get("tdd_exempt"):
+        raise CliError(1, "block has TDD exemptions; the user merges this one")
+    base = base_branch(root)
+    changed = git(root, "-c", "core.quotePath=false", "diff", "--name-only", "%s...HEAD" % base).splitlines()
+    touched = [p for p in changed if p != ".specify/feature.json" and p.startswith(HARNESS_PATHS)]
+    if touched:
+        raise CliError(1, "block changes the harness (%s); the user merges this one" % ", ".join(touched))
+    if review_verdict(root, block_id, head) != "approve":
+        raise CliError(1, "no approving review for %s" % head[:7])
+    pr = pr_json(root, "block/%s" % block_id, "number,state,headRefOid,baseRefName")
+    if pr.get("state") != "OPEN" or pr.get("headRefOid") != head:
+        raise CliError(1, "PR head %s is not local HEAD %s (push first)" % (str(pr.get("headRefOid"))[:7], head[:7]))
+    if pr.get("baseRefName") != base:
+        raise CliError(1, "PR targets %s, not %s" % (pr.get("baseRefName"), base))
+    error = checks_error(root, pr["number"])
+    if error:
+        raise CliError(1, error)
+    r = gh(root, "pr", "merge", str(pr["number"]), "--squash", "--delete-branch", "--match-head-commit", head)
+    if r.returncode != 0:
+        raise CliError(1, r.stderr.strip() or "gh pr merge failed")
+    merged_sha = merged_oid(root, str(pr["number"]))
+    close_block(root, block_id, merged_sha, args.attempts, args.findings)
+
+
+def merged_oid(root: Path, ref: str) -> str:
+    pr = pr_json(root, ref, "state,mergeCommit")
+    if pr.get("state") != "MERGED" or not (pr.get("mergeCommit") or {}).get("oid"):
+        raise CliError(1, "PR for %s is not merged" % ref)
+    return pr["mergeCommit"]["oid"]
+
+
 def block_close(root: Path, args) -> None:
     state = load_state(root)
     if state["current_block"] != args.id:
         raise CliError(1, "block %s is not in progress" % args.id)
+    if has_origin(root) and args.merged_sha:
+        raise CliError(1, "--merged-sha is only for repositories without an origin remote")
     if not args.merged_sha:
-        raise CliError(1, "--merged-sha is required (block merge fills it in from T6C)")
+        close_block(root, args.id, merged_oid(root, "block/%s" % args.id), args.attempts, args.findings)
+        return
     base = base_branch(root)
     ref = "origin/%s" % base if has_origin(root) else base
     if subprocess.run(["git", "-C", str(root), "merge-base", "--is-ancestor", args.merged_sha, ref],
@@ -605,6 +690,8 @@ def cmd_harness(root: Path, args) -> None:
 def cmd_block(root: Path, args) -> None:
     if args.sub == "start":
         block_start(root, args.id)
+    elif args.sub == "merge":
+        block_merge(root, args)
     else:
         block_close(root, args)
 
@@ -658,6 +745,11 @@ def build_parser() -> argparse.ArgumentParser:
     block_parser = sub.add_parser("block").add_subparsers(dest="sub", required=True)
     p = block_parser.add_parser("start")
     p.add_argument("id")
+    p.set_defaults(fn=cmd_block)
+    p = block_parser.add_parser("merge")
+    p.add_argument("id")
+    p.add_argument("--attempts", type=int, default=1)
+    p.add_argument("--findings", type=int, default=0)
     p.set_defaults(fn=cmd_block)
     p = block_parser.add_parser("close")
     p.add_argument("id")
