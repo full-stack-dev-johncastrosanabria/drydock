@@ -163,6 +163,40 @@ def resolves(root: Path, base: str) -> bool:
                for ref in (f"refs/remotes/origin/{base}", f"refs/heads/{base}"))
 
 
+ROLE_TEMPLATES = {"reviewer": "reviewer", "reviewer-t3": "reviewer", "auditor": "auditor", "final-reviewer": "final-reviewer"}
+
+
+def render_agents(root: Path) -> dict:
+    routing = load_json(root / ".drydock" / "routing.json", None)
+    if not isinstance(routing, dict):
+        raise CliError(1, ".drydock/routing.json is missing or not JSON")
+    out = {}
+
+    def render(template: str, name: str, entry, extra: dict) -> None:
+        if not isinstance(entry, dict) or not entry.get("model") or not entry.get("effort"):
+            raise CliError(1, "routing.json: %s needs model and effort" % name)
+        text = (templates_dir() / "agents" / ("%s.md.tmpl" % template)).read_text()
+        values = {"name": name, "model": entry["model"], "effort": entry["effort"], **extra}
+        for key, value in values.items():
+            text = text.replace("{{%s}}" % key, str(value))
+        out[".claude/agents/%s.md" % name] = text
+
+    for tier, entry in (routing.get("tiers") or {}).items():
+        render("impl", "drydock-impl-%s" % tier.lower(), entry, {"tier": tier, "max_tasks": (entry or {}).get("max_tasks", 1)})
+    for role, entry in (routing.get("roles") or {}).items():
+        if role not in ROLE_TEMPLATES:
+            raise CliError(1, "routing.json: unknown role %s" % role)
+        render(ROLE_TEMPLATES[role], "drydock-%s" % role, entry, {"tier": "T3" if role == "reviewer-t3" else "T1/T2"})
+    return out
+
+
+def cmd_agents(root: Path, args) -> None:
+    for rel, text in render_agents(root).items():
+        (root / rel).parent.mkdir(parents=True, exist_ok=True)
+        (root / rel).write_text(text)
+    print("rendered agents")
+
+
 def doctor_report(root: Path) -> tuple:
     errors, warnings = [], []
     if not (root / "verify.sh").is_file() or not os.access(str(root / "verify.sh"), os.X_OK):
@@ -192,6 +226,13 @@ def doctor_report(root: Path) -> tuple:
     if subprocess.run(["git", "-C", str(root), "ls-files", ".drydock/local"],
                       capture_output=True, text=True).stdout.strip():
         errors.append(".drydock/local is tracked by git")
+    if (root / ".drydock" / "routing.json").is_file():
+        try:
+            for rel, text in render_agents(root).items():
+                if not (root / rel).is_file() or (root / rel).read_text() != text:
+                    errors.append("%s is missing or differs from routing.json (run agents render)" % rel)
+        except CliError as e:
+            errors.append(e.message)
     for var in ("CLAUDE_CODE_EFFORT_LEVEL", "CLAUDE_CODE_SUBAGENT_MODEL_FORCE"):
         if os.environ.get(var):
             warnings.append("warning: %s is set and overrides routing.json" % var)
@@ -739,6 +780,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("--stack", required=True)
     p.add_argument("--force", action="store_true")
     p.set_defaults(fn=cmd_harness)
+    sub.add_parser("agents").add_subparsers(dest="sub", required=True).add_parser("render").set_defaults(fn=cmd_agents)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sub.add_parser("blocks").add_subparsers(dest="sub", required=True).add_parser("validate")
     p.set_defaults(fn=cmd_blocks)
