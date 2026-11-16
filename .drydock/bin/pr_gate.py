@@ -29,26 +29,6 @@ def git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-PLAIN = r"[\w./@:+,=-]"                                # no expansion, no quoting, no separators
-CD_THEN_ONE_RE = re.compile(rf"""^\s*cd\s+(?:"({PLAIN}+)"|'({PLAIN}+)'|({PLAIN}+))\s*&&\s*(?:gh|git)(?:[ \t]+(?:{PLAIN}|["' ])*)?$""")
-ELSEWHERE_RE = re.compile(r"(?:\s-R\b|\s--repo\b|\s-C\b|--git-dir\b|--work-tree\b)")
-
-
-def target_cwd(command: str, cwd: str) -> str:
-    """Where the command acts: exactly `cd <literal dir> && gh|git <plain args>` moves it. Anything else keeps the session's."""
-    match = CD_THEN_ONE_RE.match(command)
-    if not match or ELSEWHERE_RE.search(command):
-        return cwd
-    target = (Path(cwd) / next(g for g in match.groups() if g)).resolve()
-    try:
-        session_top = Path(git(Path(cwd), "rev-parse", "--show-toplevel")).resolve()
-    except (subprocess.CalledProcessError, OSError):
-        session_top = None
-    if not target.is_dir() or (session_top and (target == session_top or session_top in target.parents)):
-        return cwd                                       # inside this repository (.git included): same gate as before
-    return str(target)
-
-
 def managed_root(cwd: str) -> Optional[Path]:
     try:
         root = Path(git(Path(cwd), "rev-parse", "--show-toplevel"))
@@ -97,7 +77,7 @@ def decide(payload: dict) -> dict:
     is_pr, is_merge, is_push = PR_RE.search(command), MERGE_RE.search(command), PUSH_RE.search(command)
     if not (is_pr or is_merge or is_push):
         return {}
-    root = managed_root(target_cwd(command, payload.get("cwd") or os.getcwd()))
+    root = managed_root(payload.get("cwd") or os.getcwd())
     if root is None:
         return {}
     try:
