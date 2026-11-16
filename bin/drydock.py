@@ -398,8 +398,11 @@ def specs_gate_errors(root: Path) -> list:
     state = load_state(root)
     if not state["slice"]:
         return ["no slice set: run drydock.py slice set <id>"]
-    expected = "specs/%s/tasks.md" % state["slice"]
-    return [] if (root / expected).is_file() else ["tasks file not found: %s" % expected]
+    folder = "specs/%s/" % state["slice"]
+    # Spec Kit prints the analyze report and writes nothing; without the file the gate has nothing to show for it.
+    return ["%s not found: %s" % (what, folder + name)
+            for what, name in (("tasks file", "tasks.md"), ("analysis report", "analysis.md"))
+            if not (root / folder / name).is_file()]
 
 
 SWEEP_PATHS = (".drydock/", "PROJECT_STATE.md", ".gitignore", "specs/", "docs/", ".specify/", ".claude/skills/")
