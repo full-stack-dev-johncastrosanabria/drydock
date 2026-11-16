@@ -29,6 +29,19 @@ def git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
+LEADING_CD_RE = re.compile(r"""^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|"']+))\s*&&""")
+ELSEWHERE_RE = re.compile(r"(?:\s-R\b|\s--repo\b|\bGH_REPO=|\bcd\b)")
+
+
+def target_cwd(command: str, cwd: str) -> str:
+    """The directory the command runs in: a single leading `cd <dir> &&` moves it. Anything less plain keeps the session's."""
+    match = LEADING_CD_RE.match(command)
+    if not match or ELSEWHERE_RE.search(command[match.end():]):   # a second cd, or gh told which repository to use
+        return cwd
+    target = Path(cwd) / os.path.expandvars(os.path.expanduser(next(g for g in match.groups() if g)))
+    return str(target) if target.is_dir() else cwd
+
+
 def managed_root(cwd: str) -> Optional[Path]:
     try:
         root = Path(git(Path(cwd), "rev-parse", "--show-toplevel"))
@@ -77,7 +90,7 @@ def decide(payload: dict) -> dict:
     is_pr, is_merge, is_push = PR_RE.search(command), MERGE_RE.search(command), PUSH_RE.search(command)
     if not (is_pr or is_merge or is_push):
         return {}
-    root = managed_root(payload.get("cwd") or os.getcwd())
+    root = managed_root(target_cwd(command, payload.get("cwd") or os.getcwd()))
     if root is None:
         return {}
     try:
