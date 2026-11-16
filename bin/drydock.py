@@ -575,6 +575,12 @@ def block_merge(root: Path, args) -> None:
     touched = [p for p in changed if p != ".specify/feature.json" and p.startswith(HARNESS_PATHS)]
     if touched:
         raise CliError(1, "block changes the harness (%s); the user merges this one" % ", ".join(touched))
+    # el nivel se aprobó con el plan: tras el commit de inicio, el bloque no puede tocar blocks.json (ni bajarse a T1)
+    starts = git(root, "log", "--format=%H", "-F", "--grep=chore(drydock): start %s" % block_id,
+                 "%s..HEAD" % diff_base).split()
+    if not starts or subprocess.run(["git", "-C", str(root), "diff", "--quiet", starts[-1], "HEAD", "--",
+                                     ".drydock/blocks.json"], capture_output=True).returncode != 0:
+        raise CliError(1, "block changes its own plan (.drydock/blocks.json); the user merges this one")
     if review_verdict(root, block_id, head) != "approve":
         raise CliError(1, "no approving review for %s" % head[:7])
     pr = pr_json(root, "block/%s" % block_id, "number,state,headRefOid,baseRefName")
