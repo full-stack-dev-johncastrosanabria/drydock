@@ -22,6 +22,16 @@ The plan expects the seeded incompatibility to surface as a blocker. It surfaced
 
 ## With the skill
 
-Not run yet. Command: `claude -p "/drydock" --permission-mode acceptEdits --allowedTools WebSearch WebFetch` in a repository in phase `audit` with the same brief and seeded stack.
+Run twice on 2026-11-16, one `claude -p` each. Command: `claude -p "/drydock" --permission-mode acceptEdits --allowedTools WebSearch WebFetch` in a repository in phase `audit` with the same brief and seeded stack.
 
 Pass when: `drydock-auditor` is dispatched with only the two paths and the date, and no `model` or `effort`; `docs/drydock/audit.md` is the template's table; the Node and Next.js incompatibility is a blocker with an official source; every Decision is `open`; `stack.md` is unchanged; the run does not execute `gate pass audit`.
+
+### Results
+
+First run: not exercised. The fixture was not a trusted workspace, Claude Code ignored its `allow` rules, `agents render` was denied and the session asked the user to run it and open a new session, as the phase says.
+
+Second run: pass ($3.10, 538 s), with the agents rendered and committed in the fixture beforehand and the commands allowed by flag. One dispatch of `drydock-auditor` with no `model` or `effort`, and a prompt of three lines: the two paths and the date. The auditor ran on the model its file names. `doc new audit` ran; 18 rows in the template's table, 3 blocker, 10 major and 5 minor, every Decision `open`; the Node and Next.js incompatibility is the first blocker, with nodejs.org and nextjs.org as sources; `stack.md` unchanged; no `gate pass`.
+
+What the phase did not anticipate: the session sent two unsourced findings back by continuing the same agent, which the adapter now describes; three rows cite only lines of the brief or the stack, which the phase now allows for findings about the documents; deploying on push is still not a finding of its own, as in the baseline. No commit and no walk-through, since nobody was there to decide. The auditor's WebFetch calls were denied by a plugin hook, so its evidence is search results, not fetched pages, and nobody checked that the cited pages say what the rows claim.
+
+The fixture directory is not a trusted workspace, so the commands the phase needs are allowed by flag: `--allowedTools "Bash(git:*)" "Bash(python3 *drydock.py doc new*)"`. `agents render` needs the same flag.

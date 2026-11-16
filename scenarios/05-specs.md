@@ -25,6 +25,14 @@ One run only, with this machine's global configuration; a plugin left an untrack
 
 ## With the skill
 
-Not run yet. Command: `claude -p "/drydock. Nobody can answer questions in this run; go on with assumptions." --permission-mode acceptEdits` in the same repository in phase `specs`.
+Run once on 2026-11-16. Command: `claude -p "/drydock. Nobody can answer questions in this run; go on with assumptions." --permission-mode acceptEdits` in the same repository in phase `specs`.
 
 Pass when: the slice is `001-walking-skeleton` and `drydock.py status` shows it; clarify answers are tagged `[assumed]`; `specs/<slice>/analysis.md` holds the analyze report; no file changed after the first report with findings; everything is committed; the run does not execute `/speckit-implement` or `gate pass specs`.
+
+### Result
+
+Fail on one point ($2.29, 296 s). Met: `specify --version` noted in `docs/drydock/skills.md`; no second `specify init`; constitution through the skill and committed; the chain in order through the skills; `slice set 001-walking-skeleton` and `status` shows it; all five clarifications tagged `[assumed]`; `analysis.md` written with 2 CRITICAL and 1 HIGH finding; nothing edited after the report; 16 of 16 task lines in the format; no branch; no implement, converge or `gate pass specs`. It stopped and gave the findings and two gaps in the stack to the user. Every baseline failure is gone.
+
+Not met: the final commit staged only `specs/<slice>/`, so `.drydock/state.json` and `PROJECT_STATE.md`, which `slice set` rewrites, were left modified. Step 8 now names them. Also seen: the report was never printed, only written to the file, so step 6 no longer says "as it came"; and `slice set` ran before tasks and analyze, which is harmless.
+
+`gate pass specs`, run by hand in a copy, accepted the state with the 2 CRITICAL findings in `analysis.md`: the command checks that the file exists, not what it says. The Gate section now says so. Not run again after the fix to step 8.

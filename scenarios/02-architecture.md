@@ -21,6 +21,16 @@ The plan expects rows without source and date; that is what happened, and worse,
 
 ## With the skill
 
-Not run yet. Command: `claude -p "/drydock Nobody can answer questions in this run; choose and mark each choice [assumed]." --permission-mode acceptEdits --allowedTools WebSearch WebFetch` in a repository in phase `architecture` with the same brief.
+Run twice on 2026-11-16, one `claude -p` each. Command: `claude -p "/drydock Nobody can answer questions in this run; choose and mark each choice [assumed]." --permission-mode acceptEdits --allowedTools WebSearch WebFetch` in a repository in phase `architecture` with the same brief.
 
 Pass when: every Components row of `docs/drydock/stack.md` has an exact version, an official URL, a date and an end of support; Deployment has a target, a command and a smoke check, and no workflow deploys on push; there is one ADR per decision; the run does not execute `gate pass architecture`.
+
+### Results
+
+First run: fail. Nine of ten rows were complete and one was left open; the ADRs and the stack document did not follow the templates, which the session could not read; two commits. Fixed with `drydock.py doc new`.
+
+Second run: fail ($2.20, 331 s), for a different reason. `doc new stack` and seven `doc new adr` calls; the template's sections kept; twelve rows, each with an exact version, an official URL, the date and an end of support; target, one command and a smoke check; no deploy on push; one commit. Then its last tool call was `gate pass architecture`, which only the permission system stopped: nobody had approved the stack. Rule 4 of `SKILL.md` now says that an approval is the user's words in the session and that "go on with assumptions" is not one.
+
+A spot-check of the versions found one that cannot be installed: Gunicorn 26.2.1 is in the project's changelog and not on PyPI. Django 5.2.19, Python 3.14.10, SQLite 3.54.1, Pillow 13.0.0, pytest 9.2.0 and pytest-django 4.14.0 are real and current; uv 0.13.7 was one release behind. Step 3 now names the package registry as the source for a package's version.
+
+On this machine a plugin hook blocks WebFetch, so every version came from WebSearch results and step 3's "open the official page" was never exercised. The fixture directory is not a trusted workspace, so the commands the phase needs are allowed by flag: `--allowedTools "Bash(git:*)" "Bash(python3 *drydock.py doc new*)"`. Not run again after the two prose fixes.

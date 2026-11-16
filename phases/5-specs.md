@@ -16,9 +16,9 @@ Turn the next slice of the brief into a spec, a plan and a task list with Spec K
    - Clarify asks the user. Pass each question on and wait; a recommended option is not an answer. If nobody can answer, record the option taken as `[assumed]` in the spec's Clarifications and list those for the user at the end.
    - The plan uses the versions of `stack.md`. A component the stack does not have goes to the user, not into the plan.
 5. The slice id is the folder name in `feature_directory` of `.specify/feature.json` (`specs/001-walking-skeleton` gives `001-walking-skeleton`). Run `drydock.py slice set <id>`. Spec Kit keeps `feature.json` out of git; if it is missing in a later session, write it again with that path.
-6. Analyze prints its report and writes no file. Save the report as it came, whole, to `specs/<slice>/analysis.md`.
+6. Analyze returns its report and writes no file. Write the report whole, with every finding and its severity, to `specs/<slice>/analysis.md`.
 7. If the report has findings, show them to the user and wait. Change `spec.md`, `plan.md` or `tasks.md` only for the findings the user accepts; then run `/speckit-analyze` again and replace `analysis.md` with the new report.
-8. Commit on the base branch (`docs(<slice>): spec, plan and tasks`) and show the user the spec's user stories, the clarifications and the analysis summary.
+8. Commit on the base branch (`docs(<slice>): spec, plan and tasks`), with `specs/<slice>/` and the state files `slice set` changed (`.drydock/state.json`, `PROJECT_STATE.md`): `git status` shows nothing of drydock's or Spec Kit's pending afterwards. Then show the user the spec's user stories, the clarifications and the analysis summary.
 
 Not part of this phase: `/speckit-implement` (denied in settings; phase 7 builds), `/speckit-converge` (it appends tasks to `tasks.md` after the blocks are planned), and creating a branch for the slice.
 
@@ -26,7 +26,7 @@ Not part of this phase: `/speckit-implement` (denied in settings; phase 7 builds
 `specs/<slice>/spec.md`, `plan.md`, `tasks.md` and `analysis.md`, committed; the slice set in the state.
 
 ## Gate
-The last `analysis.md` has no CRITICAL finding and the user approves the spec. Then `drydock.py gate pass specs`, which refuses without `tasks.md` and `analysis.md`.
+The last `analysis.md` has no CRITICAL finding and the user approves the spec. Then `drydock.py gate pass specs`. The command checks only that `tasks.md` and `analysis.md` exist; reading the findings is yours and the user's.
 
 ## Common mistakes
 Seen in the baseline run without this skill (`scenarios/05-specs.md`):

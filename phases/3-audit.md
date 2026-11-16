@@ -11,7 +11,7 @@ Have an auditor with a clean context challenge the stack before anything is buil
 ## Steps
 1. Run `drydock.py agents render` and check that `.claude/agents/drydock-auditor.md` exists. If the dispatch in step 2 fails because the agent is unknown, the session started before the file existed: ask the user to open a new session and run the skill again.
 2. Dispatch the auditor with the paths of the brief and the stack, and today's date. Give it nothing else: not your reasons for the stack, not the conversation that produced it.
-3. Run `drydock.py doc new audit` and write in `docs/drydock/audit.md` one row per finding, in the auditor's words and order. Keep its severity (blocker, major, minor) and its evidence; a finding without a source goes back to the auditor, not into the table.
+3. Run `drydock.py doc new audit` and write in `docs/drydock/audit.md` one row per finding, in the auditor's words and order. Keep its severity (blocker, major, minor) and its evidence; a finding without a source goes back to the auditor (the adapter says how to continue the same agent), not into the table. A finding about the documents themselves cites the file and line.
 4. Leave every Decision as `open`. Walk the user through the findings, blockers first, one at a time, and record each answer: `accepted`, or `rejected: <reason>`.
 5. For each accepted finding, change `docs/drydock/stack.md` and the ADR it touches, with a new source and date for any version that changed. Do not rewrite the stack beyond the accepted changes.
 6. If an accepted change replaces a component, dispatch the auditor again on the new stack and add its findings as new rows.

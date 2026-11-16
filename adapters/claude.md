@@ -24,6 +24,8 @@ Never pass `model` or `effort` in the dispatch: a dispatch parameter overrides t
 - The reviewer receives: the block id, the acceptance criteria, the constitution path and `git diff <base>...HEAD`. Nothing else.
 - The auditor receives: the paths of the brief and the stack, and today's date. Nothing else.
 
+To send something back to an agent that already answered (a finding without a source, a review whose first line is not a verdict), continue that agent with SendMessage and its id; a new dispatch starts without what it read.
+
 An agent file created during the session may not be loaded yet. If a dispatch fails because the agent is unknown, ask the user to open a new session.
 
 The model and effort each agent actually ran with are visible in `/tasks`.
