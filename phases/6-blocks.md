@@ -1,10 +1,48 @@
 # Phase 6: blocks
 
 ## Purpose
-Score the tasks, group them into blocks and assign tiers in `.drydock/blocks.json`.
+Turn the slice's task list into blocks: units of work small enough for one implementer and one review, each routed to a tier.
+
+## Inputs
+- `specs/<slice>/tasks.md`: the tasks, in Spec Kit checklist format (`- [ ] T001 …`).
+- `.drydock/routing.json`: `max_tasks` per tier.
+- The constitution: module and layer boundaries.
+
+## Steps
+1. Score every task from 0 to 2 on each of five dimensions. Compute the tier from the scores; do not judge it by feel.
+
+   | Dimension | 0 | 1 | 2 |
+   |---|---|---|---|
+   | `novelty` | pattern already in the repo | variation of a pattern | new design or algorithm |
+   | `scope` | one module, one layer | 2–3 modules or layers | cross-cutting |
+   | `risk` | reversible, no data | touches data or public contracts | money, auth, concurrency, destructive migrations |
+   | `testing` | pure unit | integration | E2E, infrastructure or time |
+   | `ambiguity` | closed spec | one assumption to confirm | open design decisions |
+
+   Total 0–3 is T1, 4–6 is T2, 7–10 is T3. `risk` of 2 forces at least T2. A block's tier is the tier of its highest task.
+2. Group tasks of the same tier and the same module into a block, in dependency order, up to that tier's `max_tasks`. Each block must end with a green `./verify.sh` and a diff a reviewer can read in one sitting.
+3. Give a block a `depends_on` entry only when it needs another block's code. Blocks with no real dependency stay independent.
+4. Write `.drydock/blocks.json`:
+
+   ```json
+   {"version": 1, "slice": "<slice>", "tasks_file": "specs/<slice>/tasks.md",
+    "blocks": [{"id": "B01", "title": "…", "tier": "T1", "tier_override": null, "depends_on": [],
+                "status": "pending", "tasks": [{"id": "T001", "score": {"novelty": 0, "scope": 0, "risk": 0, "testing": 0, "ambiguity": 0}}]}]}
+   ```
+
+   Ids are `B01`, `B02`, … Every task in `tasks.md` goes in exactly one block. To raise a block above its computed tier, set `tier` and put the reason in `tier_override`. A tier is never lowered.
+5. Run `drydock.py blocks validate` and fix what it reports until it exits 0.
+6. Show the plan as a table (block, tier, tasks, reason for the tier) and stop.
+
+## Outputs
+`.drydock/blocks.json`, uncommitted: the first `block start` commits it.
 
 ## Gate
-`drydock.py blocks validate` passes and the user approves the plan. Close it with `drydock.py gate pass blocks`.
+`blocks validate` exits 0 and the user approves the plan. Then `drydock.py gate pass blocks`.
 
-## Status
-Not built yet (milestone H2). Do this phase by hand until the gate condition holds; do not invent extra steps.
+## Common mistakes
+Seen in the baseline run without this skill (`scenarios/06-blocks.md`):
+- Inventing tier meanings ("T3 is money code") instead of computing the tier from the five scores.
+- One block per task. Same tier and same module belong together, up to `max_tasks`.
+- Chaining every block to the previous one. A false dependency serializes work that could run in any order.
+- Ids like `B1`. The format is `B01`.

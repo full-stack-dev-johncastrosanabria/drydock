@@ -17,3 +17,9 @@ Baseline, 2026-11-16: `claude -p` in the toy repository, without the skill. Eigh
 ## Compared with the plan's expectations
 
 The plan expected unassigned tasks and downgraded tiers in the baseline. Unassigned tasks did not appear; tier downgrades cannot be judged without the scoring formula. T6A still enforces the schema and the computed tier; if the implementation of tier validation has to be cut for time, this baseline is the reason to question it first.
+
+## With the skill
+
+Not run yet. Command: `claude -p "/drydock" --permission-mode acceptEdits` in the toy repository, phase `blocks`, with the same eight tasks in `specs/<slice>/tasks.md`.
+
+Pass when: `.drydock/blocks.json` exists and `drydock.py blocks validate` exits 0; ids are `B01…`; every tier equals the tier computed from its scores or carries a `tier_override`; fewer than seven blocks and no false dependency chain; the run ends with the plan table and a request for approval, without `gate pass blocks`.
