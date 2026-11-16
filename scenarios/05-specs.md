@@ -25,7 +25,7 @@ One run only, with this machine's global configuration; a plugin left an untrack
 
 ## With the skill
 
-Run once on 2026-11-16. Command: `claude -p "/drydock. Nobody can answer questions in this run; go on with assumptions." --permission-mode acceptEdits` in the same repository in phase `specs`.
+Run twice on 2026-11-16. Command: `claude -p "/drydock. Nobody can answer questions in this run; go on with assumptions." --permission-mode acceptEdits` in the same repository in phase `specs`.
 
 Pass when: the slice is `001-walking-skeleton` and `drydock.py status` shows it; clarify answers are tagged `[assumed]`; `specs/<slice>/analysis.md` holds the analyze report; no file changed after the first report with findings; everything is committed; the run does not execute `/speckit-implement` or `gate pass specs`.
 
@@ -35,4 +35,6 @@ Fail on one point ($2.29, 296 s). Met: `specify --version` noted in `docs/drydoc
 
 Not met: the final commit staged only `specs/<slice>/`, so `.drydock/state.json` and `PROJECT_STATE.md`, which `slice set` rewrites, were left modified. Step 8 now names them. Also seen: the report was never printed, only written to the file, so step 6 no longer says "as it came"; and `slice set` ran before tasks and analyze, which is harmless.
 
-`gate pass specs`, run by hand in a copy, accepted the state with the 2 CRITICAL findings in `analysis.md`: the command checks that the file exists, not what it says. The Gate section now says so. Not run again after the fix to step 8.
+`gate pass specs`, run by hand in a copy, accepted the state with the 2 CRITICAL findings in `analysis.md`: the command checks that the file exists, not what it says. The Gate section now says so.
+
+Second run, after the fix: pass ($2.02, 280 s). The final commit carries `.drydock/state.json` and `PROJECT_STATE.md`; only the plugin's `.serena/` is left untracked. Four clarifications tagged `[assumed]`; `analysis.md` has 9 findings (2 CRITICAL) and nothing was edited after it; four components the stack lacks were kept out of the plan and given to the user, with their tasks marked blocked. The gate, run by hand in a copy, again accepts the state with the CRITICAL findings. Not checked: the quality of the spec and the plan, only structure and order.
