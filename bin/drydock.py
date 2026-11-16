@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Optional
@@ -103,7 +104,7 @@ def next_action(root: Path, state: dict, live: bool) -> str:
     if pending:
         return "Start the next pending block: drydock.py block start %s" % pending[0].get("id")
     if plan_data["blocks"]:
-        return "All blocks are done: drydock.py gate pass build --next specs|review"
+        return "All blocks are done: drydock.py deploy, then drydock.py gate pass build --next specs|review"
     return "Write .drydock/blocks.json and run drydock.py blocks validate, then run: drydock.py gate pass blocks"
 
 
@@ -701,7 +702,58 @@ def build_gate_errors(root: Path) -> list:
     if state["current_block"]:
         return ["block %s is still in progress" % state["current_block"]]
     return ["block %s is %s" % (b.get("id"), b.get("status", "pending"))
-            for b in plan_data["blocks"] if b.get("status") != "done"]
+            for b in plan_data["blocks"] if b.get("status") != "done"] or deploy_errors(root)
+
+
+def deploy_errors(root: Path) -> list:
+    base = base_branch(root)
+    if not resolves_ref(root, base):
+        return ["base branch %s does not exist" % base]
+    sha = git(root, "rev-parse", base)
+    if (evidence(root, sha, "deploy") or {}).get("result") == "pass":
+        return []
+    return ["no passing deploy evidence for %s (%s): run drydock.py deploy" % (base, sha[:12])]
+
+
+def cmd_deploy(root: Path, args) -> int:
+    config = load_json(root / ".drydock" / "deploy.json", None)
+    if not isinstance(config, dict) or not all(isinstance(config.get(k), str) and config[k].strip() for k in ("deploy", "smoke")):
+        raise CliError(2, ".drydock/deploy.json is missing or lacks the deploy and smoke commands")
+    state = load_state(root)
+    if state["phase"] not in ("build", "review"):
+        raise CliError(1, "deploy runs in build or review, not in %s" % state["phase"])
+    if state["phase"] == "build" and (state["current_block"]
+                                      or any(b.get("status") != "done" for b in load_blocks(root)["blocks"])):
+        raise CliError(1, "slice has open blocks")
+    base = base_branch(root)
+    if git(root, "rev-parse", "--abbrev-ref", "HEAD") != base:
+        raise CliError(1, "not on the base branch %s" % base)
+    # What ships is what was reviewed and merged: the remote base, not a local commit nobody saw.
+    if not has_origin(root) or subprocess.run(["git", "-C", str(root), "fetch", "-q", "origin", base]).returncode != 0:
+        raise CliError(1, "cannot fetch origin/%s: deploy ships the pushed base branch" % base)
+    head = git(root, "rev-parse", "HEAD")
+    if head != git(root, "rev-parse", "refs/remotes/origin/%s" % base):
+        raise CliError(1, "HEAD is not origin/%s: pull or push first" % base)
+    pending = [line[3:] for line in git(root, "-c", "core.quotePath=false", "status", "--porcelain",
+                                        "--untracked-files=all").splitlines() if line.strip()]
+    stray = [path for path in pending if path not in STATE_PATHS]
+    if stray:
+        raise CliError(1, "uncommitted changes outside the state files: %s" % ", ".join(stray))
+    steps, failed = [], None
+    for name, command in (("verify", "./verify.sh"), ("deploy", config["deploy"]), ("smoke", config["smoke"])):
+        started = time.time()
+        code = subprocess.run(command, shell=True, cwd=str(root)).returncode
+        steps.append({"name": name, "exit": code, "seconds": round(time.time() - started, 1)})
+        if code != 0:
+            failed = name
+            break
+    write_json(root / ".drydock" / "local" / "evidence" / ("%s.deploy.json" % head),
+               {"sha": head, "mode": "deploy", "result": "fail" if failed else "pass", "failed": failed,
+                "steps": steps, "finished_at": now_utc()})
+    if failed:
+        raise CliError(1, "%s failed (exit %d); nothing is rolled back" % (failed, steps[-1]["exit"]))
+    print("deploy: pass (%s)" % head[:12])
+    return 0
 
 
 GATE_CHECKS["prepare"] = lambda root: doctor_report(root)[0]
@@ -902,6 +954,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("kind", choices=("brief", "stack", "audit", "adr", "skills", "agents", "claude", "claude-local"))
     p.add_argument("slug", nargs="?")
     p.set_defaults(fn=cmd_doc_new)
+    sub.add_parser("deploy").set_defaults(fn=cmd_deploy)
     sub.add_parser("doctor").set_defaults(fn=cmd_doctor)
     p = sub.add_parser("blocks").add_subparsers(dest="sub", required=True).add_parser("validate")
     p.set_defaults(fn=cmd_blocks)
