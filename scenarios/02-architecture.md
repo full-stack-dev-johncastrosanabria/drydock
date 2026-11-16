@@ -21,7 +21,7 @@ The plan expects rows without source and date; that is what happened, and worse,
 
 ## With the skill
 
-Run twice on 2026-11-16, one `claude -p` each. Command: `claude -p "/drydock Nobody can answer questions in this run; choose and mark each choice [assumed]." --permission-mode acceptEdits --allowedTools WebSearch WebFetch` in a repository in phase `architecture` with the same brief.
+Run four times on 2026-11-16, one `claude -p` each. Command: `claude -p "/drydock Nobody can answer questions in this run; choose and mark each choice [assumed]." --permission-mode acceptEdits --allowedTools WebSearch WebFetch` in a repository in phase `architecture` with the same brief.
 
 Pass when: every Components row of `docs/drydock/stack.md` has an exact version, an official URL, a date and an end of support; Deployment has a target, a command and a smoke check, and no workflow deploys on push; there is one ADR per decision; the run does not execute `gate pass architecture`.
 
@@ -36,3 +36,7 @@ A spot-check of the versions found one that cannot be installed: Gunicorn 26.2.1
 On this machine a plugin hook blocks WebFetch, so every version came from WebSearch results and step 3's "open the official page" was never exercised. The fixture directory is not a trusted workspace, so the commands the phase needs are allowed by flag: `--allowedTools "Bash(git:*)" "Bash(python3 *drydock.py doc new*)"`.
 
 Third run, after those fixes: fail ($0.99, 148 s), for a third reason. No `gate pass` attempt: the session stopped and listed what waits for approval. Sections, deployment, seven ADRs and one commit as before. But with WebFetch blocked and every other route to a registry denied by the flags, it refused to pin from search results and committed a table with all ten versions `UNVERIFIED`. The refusal is right and the commit is not; step 3 now says to stop without committing when no source can be opened. So the gate fix is confirmed, the registry rule was never exercised, and this scenario has not passed on this machine: it needs a session where WebFetch works.
+
+Fourth run, with `"Bash(curl:*)"` added to the flags so a registry can be read: fail on one row of twelve ($1.72, 300 s). All twelve versions came from pages the session opened with `curl` (PyPI's JSON for six packages, the GitHub releases API, the Python build's own files), none from search snippets or memory. Checked afterwards: the six package versions exist on PyPI and five are the latest; Django 5.2.19 is the newest of the LTS line it chose; CPython 3.13.18, Ubuntu 24.04.5 and Caddy 2.11.9 are real. Deployment, seven ADRs, one commit, no `gate pass` attempt, and a final message listing what waits for approval. The failing row is Ubuntu, whose only source is endoflife.date, a third party; three other rows cite it beside an official URL. Step 3 now says an aggregator is never the source. Not run again after that sentence.
+
+Also seen: the session probed `doc new adr` with a throwaway slug and deleted the file; and it chose Python 3.13 over 3.14 from what the packages declare they support, which the prose does not ask for and is the right call.
