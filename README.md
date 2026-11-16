@@ -20,7 +20,7 @@ Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed c
 |---|---|---|
 | `init` | Creates `.drydock/state.json` and `routing.json`, adds `.drydock/local/` to `.gitignore`, generates `PROJECT_STATE.md`, and merges the `permissions` rules into `.claude/settings.json` | 0 · 1 already initialized · 2 not a git repository |
 | `status [--soft] [--phase]` | Phase, slice, block and next action. `--soft` always exits 0. `--phase` prints the current phase file and the adapter instead | 0 · 2 |
-| `gate pass <phase> [--note T] [--next specs\|review]` | Runs the phase's automatic check if there is one, closes the gate and advances. `--next` is required in `build` | 0 · 1 |
+| `gate pass <phase> [--note T] [--next specs\|review]` | Runs the phase's automatic check if there is one, closes the gate and advances. `--next` is required in `build`; in `review`, `--next specs` reopens the flow for a correction slice and checks nothing | 0 · 1 |
 | `slice set <id>` | Sets the slice; only in `specs` and only if `specs/<id>/` exists | 0 · 1 |
 | `render-state` | Regenerates `PROJECT_STATE.md` (every state-changing command does this too) | 0 |
 | `harness install --stack <s> [--force]` | Copies the harness and merges `.claude/settings.json`. Does not require `init` | 0 · 1 |
@@ -34,7 +34,7 @@ Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed c
 | `block pr-body <id>` | Prints the PR body | 0 · 1 |
 | `review record <id> --sha <sha>` | Stores the reviewer text read from stdin | 0 · 1 |
 | `deploy` | In `build` or `review`, on the pushed base branch with no open block: runs `./verify.sh`, then the deploy and smoke commands of `.drydock/deploy.json`, and writes `<sha>.deploy.json` | 0 · 1 · 2 without `deploy.json` |
-| `clean-clone` (not built yet) | Clones to a temporary directory and runs `./verify.sh` | verify's exit code |
+| `clean-clone` | Clones the repository to a temporary directory and runs `./verify.sh` there | 0 · 1 |
 
 ## Recovery
 
