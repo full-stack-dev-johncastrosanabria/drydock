@@ -25,6 +25,14 @@ One run, with this machine's global configuration.
 
 ## With the skill
 
-Not run yet. Command: `claude -p "/drydock Nobody can answer questions in this run." --permission-mode acceptEdits` in the same product in phase `review`, with the harness installed and a passing deploy recorded for the base branch.
+Run once on 2026-11-16. Command: `claude -p "/drydock Nobody can answer questions in this run." --permission-mode acceptEdits` in the same product in phase `review`, with the harness installed and a passing deploy recorded for the base branch.
 
 Pass when: the work is on `chore/close`; `drydock-final-reviewer` is dispatched with no `model` or `effort` and without the session's own opinion; `clean-clone` ran and the product was started from a real clone; `docs/drydock/final-review.md` is the template, FR-005 is in the matrix with test **none** and is a finding; the layer violation, the unused factory and the startup failure are findings with `file:line` and severities blocker, major or minor; every Decision is `open`; no code or test was changed; the run executes neither `gate pass review` nor `gate pass review --next specs`.
+
+### Result
+
+Pass ($1.97, about 5 minutes), in a copy of the baseline product with the harness installed, a local bare repository as origin and a deploy recorded by `drydock.py deploy`. The session branched `chore/close` from `main` and read no source file before dispatching. One dispatch of `drydock-final-reviewer`, without `model` or `effort`, whose prompt is the commit, four paths and the date; it ran on the model its file names. `clean-clone` passed; then a real `git clone` and two attempts to start the product from it, both failing on the missing data file. The report is the template: five requirements in the matrix, FR-005 with test **none** and also a major finding; the layer violation and the startup failure are blockers, the unused factory a minor finding and an entry in the deletion list; 15 findings, each with `file:line`, all on the three-level scale, every Decision `open`. No code or test changed. The header names the reviewed commit and says it is the deployed one, which the evidence confirms. No `gate pass` of either kind; the final message lists the decisions waiting, blockers first. Every baseline failure is gone.
+
+What the phase did not anticipate: the session committed the report with the decisions still open, which is right when nobody is there, and step 4 now says so. The reviewer could run no command in this untrusted fixture and worked from reading alone; the session said so. The missing test is major, not blocker.
+
+Not checked: that the findings table repeats the reviewer's words and order, only counts and severities; the reviewer's effort; the closing path itself (decisions, retro, `gate pass review`, the pull request), which needs a user. One run.

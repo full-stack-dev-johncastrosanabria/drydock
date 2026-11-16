@@ -16,8 +16,9 @@ Have a reviewer with a clean context examine the whole product, let the user dec
    - Traceability: one row per requirement of every spec, with its test or **none**. A requirement without a test is also a finding.
    - Findings: in the reviewer's words and order, with its severity (blocker, major, minor) and `file:line`. A finding without evidence goes back to the reviewer.
    - Deletion list, clean clone, and whether the reviewed commit is the deployed one.
+   Commit it on `chore/close` as it is (`docs: final review, decisions open`), so the report survives the session.
 5. Every Decision starts as `open`. Walk the user through the findings, blockers first, one at a time, and record each answer: `fix`, `pending`, or `accepted: <reason>`. A limit the product "can live with" is the user's to accept, not yours and not the reviewer's.
-6. If any finding is `fix`: commit the report on `chore/close`, then `drydock.py gate pass review --next specs`. It reopens the flow for a correction slice; the fixes are specified, built in blocks and deployed like any slice, and this phase runs again afterwards. Nothing is fixed here.
+6. If any finding is `fix`: commit the decisions, then `drydock.py gate pass review --next specs`. It reopens the flow for a correction slice; the fixes are specified, built in blocks and deployed like any slice, and this phase runs again afterwards. Nothing is fixed here.
 7. If none is `fix` and no blocker is `open`: write the Retro with the user, commit (`docs: final review`), and `drydock.py gate pass review`. It checks the deploy evidence of the base branch's head and the clean clone. Commit the closed state and open the pull request; the user merges it. It is not deployed again: it changes only documents and state.
 
 ## Outputs
