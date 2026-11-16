@@ -622,6 +622,46 @@ def block_close(root: Path, args) -> None:
     close_block(root, args.id, args.merged_sha, args.attempts, args.findings)
 
 
+def review_record(root: Path, args) -> None:
+    state = load_state(root)
+    if state["current_block"] != args.id:
+        raise CliError(1, "block %s is not in progress" % args.id)
+    head = git(root, "rev-parse", "HEAD")
+    if len(args.sha) < 7 or not head.startswith(args.sha):
+        raise CliError(1, "%s is not HEAD (%s)" % (args.sha, head[:7]))
+    if not any((evidence(root, head, mode) or {}).get("result") == "pass" for mode in ("fast", "full")):
+        raise CliError(1, "no passing verify evidence for %s; run ./verify.sh --fast first" % head[:7])
+    text = sys.stdin.read()
+    if (text.splitlines() or [""])[0] not in ("verdict: approve", "verdict: changes"):
+        raise CliError(1, 'review must start with "verdict: approve" or "verdict: changes"')
+    path = root / ".drydock" / "local" / "reviews" / ("%s-%s.md" % (args.id, head))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text(text)
+    print("recorded %s for %s at %s" % (text.splitlines()[0], args.id, head[:7]))
+
+
+def pr_body(root: Path, block_id: str) -> str:
+    plan_data = load_blocks(root)
+    entry = find_block(plan_data, block_id)
+    head = git(root, "rev-parse", "HEAD")
+    full = evidence(root, head, "full")
+    if not (full and full.get("result") == "pass" and full.get("dirty") is False):
+        raise CliError(1, "no valid full verify evidence for %s" % head[:7])
+    if review_verdict(root, block_id, head) != "approve":
+        raise CliError(1, "no approving review for %s" % head[:7])
+    review = (root / ".drydock" / "local" / "reviews" / ("%s-%s.md" % (block_id, head))).read_text().strip()
+    texts, _ = parse_tasks(root / plan_data.get("tasks_file", ""))
+    lines = ["## %s: %s" % (block_id, entry.get("title", "")), "", "Tier: %s · Commit: %s" % (entry.get("tier"), head[:7]),
+             "", "### Tasks"]
+    lines += ["- %s %s" % (t.get("id"), texts.get(t.get("id"), "")) for t in entry.get("tasks") or []]
+    lines += ["", "### Review", review, "", "### Verify", "| Step | Exit | Seconds |", "|---|---|---|"]
+    lines += ["| %s | %s | %s |" % (s.get("name"), s.get("exit"), s.get("seconds")) for s in full.get("steps") or []]
+    exempt = full.get("tdd_exempt") or []
+    lines += ["", "### TDD exemptions"]
+    lines += ["- %s: %s" % (str(e.get("sha"))[:7], e.get("reason")) for e in exempt] or ["None"]
+    return "\n".join(lines) + "\n"
+
+
 def build_gate_errors(root: Path) -> list:
     state = load_state(root)
     try:
@@ -750,6 +790,8 @@ def cmd_block(root: Path, args) -> None:
         block_start(root, args.id)
     elif args.sub == "merge":
         block_merge(root, args)
+    elif args.sub == "pr-body":
+        sys.stdout.write(pr_body(root, args.id))
     else:
         block_close(root, args)
 
@@ -805,6 +847,13 @@ def build_parser() -> argparse.ArgumentParser:
     p = block_parser.add_parser("start")
     p.add_argument("id")
     p.set_defaults(fn=cmd_block)
+    p = block_parser.add_parser("pr-body")
+    p.add_argument("id")
+    p.set_defaults(fn=cmd_block)
+    p = sub.add_parser("review").add_subparsers(dest="sub", required=True).add_parser("record")
+    p.add_argument("id")
+    p.add_argument("--sha", required=True)
+    p.set_defaults(fn=review_record)
     p = block_parser.add_parser("merge")
     p.add_argument("id")
     p.add_argument("--attempts", type=int, default=1)
