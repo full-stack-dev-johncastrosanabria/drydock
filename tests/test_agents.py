@@ -58,3 +58,12 @@ class AgentsTests(RepoCase):
         del routing["roles"]["auditor"]["model"]
         self.write_json(".drydock/routing.json", routing)
         self.assertEqual(self.cli("agents", "render").returncode, 1)
+
+    def test_malformed_routing_is_an_error_not_a_traceback(self):
+        routing = self.read_json(".drydock/routing.json")
+        for tiers in ({"T1": "opus"}, ["T1"]):
+            self.write_json(".drydock/routing.json", {**routing, "tiers": tiers})
+            r = self.cli("agents", "render")
+            self.assertEqual(r.returncode, 1)
+            self.assertNotIn("Traceback", r.stderr)
+            self.assertNotIn("Traceback", self.cli("doctor").stderr)

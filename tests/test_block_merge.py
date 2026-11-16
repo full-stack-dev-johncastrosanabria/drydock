@@ -1,6 +1,6 @@
 import json, shutil
 
-from helpers import BlocksCase, FakeGh, valid_plan
+from helpers import BlocksCase, FakeGh, run, valid_plan
 
 class BlockMergeTests(BlocksCase):
     def setUp(self):
@@ -65,7 +65,7 @@ class BlockMergeTests(BlocksCase):
         self.refused("PR targets other")
 
     def test_refuses_until_verify_check_is_green(self):
-        for checks in ("none", "pending", "other"):
+        for checks in ("none", "pending", "other", "impostor"):
             self.gh.set(checks=checks)
             self.refused("checks not green yet")
         self.gh.set(checks="skipped")
@@ -101,3 +101,30 @@ class BlockMergeTests(BlocksCase):
         r = self.cli("block", "close", "B01", env=self.gh.env)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.block_of("B01")["status"], "done")
+
+    def reviewed(self, message, files=None):
+        self.commit(message, files)
+        self.write_evidence()
+        self.write_review("B01")
+        self.gh.set(pr=self.open_pr())
+
+    def test_refuses_renamed_harness_file(self):
+        self.git("mv", ".drydock/routing.json", "notes.json")
+        self.reviewed("chore: move routing")
+        self.refused("block changes the harness (.drydock/routing.json)")
+
+    def test_refuses_harness_path_git_would_quote(self):
+        self.reviewed("ci: add workflow", {'.github/workflows/pw"n.yml': "x\n"})
+        self.refused('block changes the harness (.github/workflows/pw"n.yml)')
+
+    def test_refuses_harness_change_merged_from_local_base(self):
+        remote = self.tmp / "remote.git"
+        run(["git", "init", "-q", "--bare", "-b", "main", remote], self.tmp)
+        self.git("remote", "add", "origin", str(remote))
+        self.git("push", "-q", "origin", "main")
+        self.git("switch", "-q", "main")
+        self.commit("docs: local only", {"CLAUDE.md": "x\n"})
+        self.git("switch", "-q", "block/B01")
+        self.git("merge", "-q", "--no-edit", "main")
+        self.reviewed("chore: after merge")
+        self.refused("block changes the harness (CLAUDE.md)")
