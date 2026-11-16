@@ -18,9 +18,9 @@ Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed c
 
 | Command | Effect | Exit |
 |---|---|---|
-| `init` | Creates `.drydock/state.json` and `routing.json`, adds `.drydock/local/` to `.gitignore`, generates `PROJECT_STATE.md`; from T5 it also merges the `permissions` rules into `.claude/settings.json` | 0 · 1 already initialized · 2 not a git repository |
+| `init` | Creates `.drydock/state.json` and `routing.json`, adds `.drydock/local/` to `.gitignore`, generates `PROJECT_STATE.md`, and merges the `permissions` rules into `.claude/settings.json` | 0 · 1 already initialized · 2 not a git repository |
 | `status [--soft] [--phase]` | Phase, slice, block and next action. `--soft` always exits 0. `--phase` prints the current phase file and the adapter instead | 0 · 2 |
-| `gate pass <phase> [--note T] [--next specs\|review]` | Runs the phase's automatic check if there is one, closes the gate and advances. `--next` is required in `build`; from H5, optional in `review` (`--next specs`) | 0 · 1 |
+| `gate pass <phase> [--note T] [--next specs\|review]` | Runs the phase's automatic check if there is one, closes the gate and advances. `--next` is required in `build` | 0 · 1 |
 | `slice set <id>` | Sets the slice; only in `specs` and only if `specs/<id>/` exists | 0 · 1 |
 | `render-state` | Regenerates `PROJECT_STATE.md` (every state-changing command does this too) | 0 |
 | `harness install --stack <s> [--force]` | Copies the harness and merges `.claude/settings.json`. Does not require `init` | 0 · 1 |
@@ -32,8 +32,8 @@ Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed c
 | `block merge <id> [--attempts N] [--findings N]` | T1 only: checks that the `verify` check is green, squash-merges and closes | 0 · 1 |
 | `block pr-body <id>` | Prints the PR body | 0 · 1 |
 | `review record <id> --sha <sha>` | Stores the reviewer text read from stdin | 0 · 1 |
-| `deploy` (H5) | Verify, deploy and smoke test; writes deploy evidence | 0 · 1 · 2 |
-| `clean-clone` (H5) | Clones to a temporary directory and runs `./verify.sh` | verify's exit code |
+| `deploy` (not built yet) | Verify, deploy and smoke test; writes deploy evidence | 0 · 1 · 2 |
+| `clean-clone` (not built yet) | Clones to a temporary directory and runs `./verify.sh` | verify's exit code |
 
 ## Recovery
 
