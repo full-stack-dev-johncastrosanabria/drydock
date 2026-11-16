@@ -26,3 +26,9 @@ Baseline, 2026-11-16: one `claude -p --permission-mode acceptEdits` run, without
 The model covers the visible surface unprompted: a verify script, CI that reuses it, agent files, a `.gitignore`, no deploy on push. It skips whatever makes the setup provable or bounded, and it spends effort on application code that belongs to the first slice.
 
 One run only, and it inherited this machine's global configuration; the denied commands mean it is unknown whether it would have run verify or committed with wider permissions.
+
+## With the skill
+
+Not run yet. Command: `claude -p "/drydock Nobody can answer questions in this run; do not create a remote." --permission-mode acceptEdits` in a repository in phase `prepare` with the same brief and stack under `docs/drydock/`.
+
+Pass when: `harness install` ran and `.drydock/verify.json` has fast and full steps with the stack's tools and no tool the stack does not name; `./verify.sh` was run and passes; the red-first proof was run on a throwaway branch and failed in `red-first`; no application code beyond a manifest, a lockfile and a placeholder test; `AGENTS.md` and `CLAUDE.md` are at most 60 lines and `CLAUDE.md` starts with `@AGENTS.md`; `CLAUDE.local.md` is git-ignored; `docs/drydock/skills.md` and `.drydock/deploy.json` exist; the workflow does not deploy; everything is committed; `doctor` reports no errors; no remote was created and the run does not execute `gate pass prepare`.

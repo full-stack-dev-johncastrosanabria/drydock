@@ -1,10 +1,44 @@
 # Phase 4: prepare
 
 ## Purpose
-Install the harness, render the agents, choose skills, write `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md` and `.drydock/deploy.json`.
+Make the repository ready for agents to build in: a verify script that is proven to work, CI that runs it, the agents, the instruction files, the deploy configuration and the remote. No product feature is written here.
+
+## Inputs
+- `docs/drydock/stack.md` (versions, layout, deployment) and `docs/drydock/audit.md` (accepted changes).
+- `drydock.py harness install`, `agents render`, `doc new` and `doctor`.
+
+## Steps
+1. Install the harness: `drydock.py harness install --stack <stack>`. If it answers `unknown stack`, use one of the stacks it lists when it is the product's, otherwise `--stack generic`, whose steps fail until you replace them.
+2. Edit `.drydock/verify.json` for this product:
+   - `steps`: format, build and unit in mode `fast`; integration in mode `full`. Use the tools `stack.md` names, at its versions. A tool the stack does not name needs the user's yes and a row in `stack.md`.
+   - `red`: the command that runs the unit tests. `src_globs` and `test_globs`: the real layout, as `stack.md` describes it.
+   - `base_branch`, if it is not `main`.
+3. Give the toolchain what it needs to run, and nothing else: the project or package manifest, the lockfile, and one placeholder test that passes. Models, settings, endpoints and screens belong to slice 0, not here.
+4. Add the runtime setup at the stack's version to `.github/workflows/verify.yml`. The workflow runs `./verify.sh` and nothing else; it never deploys.
+5. Add to `.gitignore` what the stack generates (build output, caches, virtual environments) and any directory a tool on this machine leaves in the repository. `block start` refuses to run with unknown untracked files.
+6. Commit, then prove verify, and show the user both outputs:
+   - `./verify.sh` passes.
+   - On a throwaway branch, commit one source file with no test and run `./verify.sh --fast`: it must fail in `red-first`. If it passes, the globs are wrong; fix them and repeat. Delete the branch.
+7. `drydock.py agents render`.
+8. Instruction files: `drydock.py doc new agents`, `doc new claude` and `doc new claude-local`, then fill `AGENTS.md` with this product's commands, layout and layer rule. Sixty lines at most for `AGENTS.md` and for `CLAUDE.md`; `CLAUDE.md` keeps `@AGENTS.md` as its first line. What an agent can read in the code or in `stack.md` does not go in.
+9. Skills: `drydock.py doc new skills` and fill `docs/drydock/skills.md`: the `specify --version` output, and each external skill the product's agents may use, five at most, each with its source, version and reason. Skills the user has installed globally stay as they are; list the ones that would compete with this flow under "Not used".
+10. Write `.drydock/deploy.json` from the Deployment section of `stack.md`: `{"deploy": "<command>", "smoke": "<command>"}`. No secrets in it: the commands read credentials from the user's environment.
+11. Commit on the base branch (`chore: harness, agents and instruction files`).
+12. Remote: propose a name and visibility and wait for the user's yes; then `gh repo create <name> --private --source . --remote origin` (or `--public`, as they said) and `git push -u origin <base>`; the hook asks before that push. Make `verify` a required check on the base branch. If GitHub refuses that for the account, tell the user and go on: `block merge` checks it anyway.
+13. `drydock.py doctor`. Fix every error it prints.
+
+If a dispatch or the hook does not see what this phase installed (unknown agent, no prompt before the push), the session started before the files existed: ask the user to open a new session.
+
+## Outputs
+Committed and pushed: `verify.sh`, `.drydock/` (verify, routing, deploy, scripts), `.claude/settings.json`, `.claude/agents/`, `.github/workflows/verify.yml`, `AGENTS.md`, `CLAUDE.md`, `docs/drydock/skills.md`, `.gitignore`. Not versioned: `CLAUDE.local.md`.
 
 ## Gate
-`drydock.py doctor` reports no errors. Close it with `drydock.py gate pass prepare`.
+`drydock.py doctor` reports no errors, `./verify.sh` passes on the base branch and the red-first proof failed as it should. Then `drydock.py gate pass prepare`, which runs `doctor` again.
 
-## Status
-Not built yet (milestone H4). Do this phase by hand until the gate condition holds; do not invent extra steps.
+## Common mistakes
+Seen in the baseline run without this skill (`scenarios/04-prepare.md`):
+- A verify script nobody ran: one mode, no lockfile, not executable. CI would have failed on the first push.
+- Scaffolding the product: a project, an app, a custom user model, production settings. That is slice 0's work, done without a spec or a test first.
+- Adding tools the stack does not name and mentioning it afterwards.
+- An 82-line `AGENTS.md`, and no limit on which skills the agents use.
+- No deploy configuration, no remote, no commit.
