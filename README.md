@@ -33,7 +33,7 @@ Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed c
 | `block merge <id> [--attempts N] [--findings N]` | T1 only: checks that the `verify` check is green, squash-merges and closes | 0 · 1 |
 | `block pr-body <id>` | Prints the PR body | 0 · 1 |
 | `review record <id> --sha <sha>` | Stores the reviewer text read from stdin | 0 · 1 |
-| `deploy` (not built yet) | Verify, deploy and smoke test; writes deploy evidence | 0 · 1 · 2 |
+| `deploy` | In `build` or `review`, on the pushed base branch with no open block: runs `./verify.sh`, then the deploy and smoke commands of `.drydock/deploy.json`, and writes `<sha>.deploy.json` | 0 · 1 · 2 without `deploy.json` |
 | `clean-clone` (not built yet) | Clones to a temporary directory and runs `./verify.sh` | verify's exit code |
 
 ## Recovery

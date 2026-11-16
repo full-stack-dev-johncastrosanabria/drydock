@@ -26,13 +26,17 @@ Pick the next pending block whose dependencies are done. `drydock.py status` nam
 
 No commit enters between the `approve` verdict, the full verify and the PR, or between the PR and the merge. Evidence and verdicts are tied to the commit: a new commit means steps 3 to 6 again.
 
-When the last block of the slice is closed: `drydock.py gate pass build --next specs` for another slice, or `--next review`. The user chooses.
+### Closing the slice
+When the last block of the slice is closed:
+1. On the base branch, level with `origin`: `drydock.py deploy`. The user approves it. It runs `./verify.sh`, the deploy command and the smoke check of `.drydock/deploy.json`, and records the result for that commit. It exits 2 if `deploy.json` is missing: go back to what phase 4 left undone, do not write the commands from memory.
+2. If verify, the deploy or the smoke check fails, nothing is rolled back and nothing is fixed on the base branch. The fix is a block: a new task in `specs/<slice>/tasks.md`, a new block in `.drydock/blocks.json`, then `drydock.py block start <id>`, which validates the plan again, and the same steps as any block. Deploy again after it merges.
+3. With the deploy passing: `drydock.py gate pass build --next specs` for another slice, or `--next review`. The user chooses.
 
 ## Outputs
 One merged PR per block, and one line per block in `.drydock/metrics.jsonl`.
 
 ## Gate
-Every block of the slice is `done`. Then `drydock.py gate pass build --next specs|review`.
+Every block of the slice is `done` and `drydock.py deploy` passed for the head of the base branch. Then `drydock.py gate pass build --next specs|review`, which checks both.
 
 ## Common mistakes
 Seen in the baseline run without this skill (`scenarios/07-build.md`):
