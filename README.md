@@ -27,6 +27,7 @@ Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed c
 | `doctor` | Harness, hook, permissions, agents, environment variables | 0 with or without warnings · 1 with errors |
 | `blocks validate` | Validates `blocks.json` against `tasks.md` and `routing.json` | 0 · 1 listing all errors |
 | `agents render` | Writes `.claude/agents/drydock-*.md` | 0 · 1 |
+| `doc new <brief\|stack\|audit>` · `doc new adr <slug>` | Copies a document template into `docs/drydock/` or the next `docs/adr/NNNN-<slug>.md`; never overwrites | 0 · 1 |
 | `block start <id>` | Validates the plan, creates `block/<id>` from the base and commits pending changes that fall under `SWEEP_PATHS` | 0 · 1 |
 | `block close <id> [--merged-sha S] [--attempts N] [--findings N]` | Checks that the merge is on the base, returns to it, marks the block `done`, adds metrics. `--merged-sha` only applies without an `origin` remote | 0 · 1 |
 | `block merge <id> [--attempts N] [--findings N]` | T1 only: checks that the `verify` check is green, squash-merges and closes | 0 · 1 |
