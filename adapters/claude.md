@@ -16,10 +16,14 @@ Dispatch with the Agent tool and a generated agent as `subagent_type`:
 |---|---|
 | Implement a block | `drydock-impl-t1`, `drydock-impl-t2` or `drydock-impl-t3`, by the block's tier |
 | Review a block | `drydock-reviewer`; `drydock-reviewer-t3` for T3 blocks |
+| Audit the stack | `drydock-auditor` |
 
 Never pass `model` or `effort` in the dispatch: a dispatch parameter overrides the agent's frontmatter and breaks the routing in `routing.json`.
 
 - The implementer receives: the block id, its tasks with their text, and the paths of the spec, the plan and the constitution.
 - The reviewer receives: the block id, the acceptance criteria, the constitution path and `git diff <base>...HEAD`. Nothing else.
+- The auditor receives: the paths of the brief and the stack, and today's date. Nothing else.
+
+An agent file created during the session may not be loaded yet. If a dispatch fails because the agent is unknown, ask the user to open a new session.
 
 The model and effort each agent actually ran with are visible in `/tasks`.
