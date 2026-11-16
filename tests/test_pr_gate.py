@@ -67,6 +67,25 @@ class PrGateTests(RepoCase):
         self.write_evidence()
         self.assertEqual(self.gate(PR, cwd=self.repo / "sub"), {})
 
+    def test_leading_cd_selects_the_target_repository(self):
+        other = self.tmp / "other"
+        other.mkdir()
+        self.assertEqual(self.gate(f"cd {other} && {PR}"), {})                      # fuera de drydock: sin opinión
+        self.assertEqual(self.gate(f'cd "{other}" && gh pr merge 7 --squash'), {})
+        self.write_evidence()                                                       # la sesión está en regla...
+        self.assertEqual(self.gate(PR), {})
+        run(["git", "init", "-q", "-b", "main", other], self.tmp)
+        (other / ".drydock").mkdir()
+        self.assertEqual(kind(self.gate(f"cd {other} && {PR}")), "deny")            # ...pero manda el repo de destino
+
+    def test_cd_does_not_hide_a_command_aimed_at_this_repository(self):
+        other = self.tmp / "other"
+        other.mkdir()
+        for cmd in (f"cd {other} && gh pr create -R o/r --fill", f"cd {other} && GH_REPO=o/r gh pr create",
+                    f"(cd {other}); {PR}", f"cd {other} && cd {self.repo} && {PR}", f"cd {other}; {PR}",
+                    f"cd {other}/missing && {PR}"):
+            self.assertEqual(kind(self.gate(cmd)), "deny", cmd)
+
     def test_unmanaged_repo_ignored(self):
         shutil.rmtree(self.repo / ".drydock")
         self.assertEqual(self.gate(PR), {})
