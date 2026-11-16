@@ -641,12 +641,20 @@ def review_record(root: Path, args) -> None:
 
 
 def pr_body(root: Path, block_id: str) -> str:
+    if load_state(root)["current_block"] != block_id:
+        raise CliError(1, "block %s is not in progress" % block_id)
+    errors = validate_blocks(root)
+    if errors:
+        raise CliError(1, "; ".join(errors))
     plan_data = load_blocks(root)
     entry = find_block(plan_data, block_id)
     head = git(root, "rev-parse", "HEAD")
     full = evidence(root, head, "full")
-    if not (full and full.get("result") == "pass" and full.get("dirty") is False):
+    if not (full and full.get("sha") == head and full.get("result") == "pass" and full.get("dirty") is False):
         raise CliError(1, "no valid full verify evidence for %s" % head[:7])
+    for key in ("steps", "tdd_exempt"):
+        if not isinstance(full.get(key) or [], list) or not all(isinstance(item, dict) for item in full.get(key) or []):
+            raise CliError(1, "verify evidence for %s is malformed (%s)" % (head[:7], key))
     if review_verdict(root, block_id, head) != "approve":
         raise CliError(1, "no approving review for %s" % head[:7])
     review = (root / ".drydock" / "local" / "reviews" / ("%s-%s.md" % (block_id, head))).read_text().strip()

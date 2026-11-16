@@ -29,17 +29,24 @@ def git(root: Path, *args: str) -> str:
     return subprocess.run(["git", "-C", str(root), *args], capture_output=True, text=True, check=True).stdout.strip()
 
 
-LEADING_CD_RE = re.compile(r"""^\s*cd\s+(?:"([^"]+)"|'([^']+)'|([^\s;&|"']+))\s*&&""")
-ELSEWHERE_RE = re.compile(r"(?:\s-R\b|\s--repo\b|\bGH_REPO=|\bcd\b)")
+PLAIN = r"[\w./@:+,=-]"                                # no expansion, no quoting, no separators
+CD_THEN_ONE_RE = re.compile(rf"""^\s*cd\s+(?:"({PLAIN}+)"|'({PLAIN}+)'|({PLAIN}+))\s*&&\s*(?:gh|git)(?:[ \t]+(?:{PLAIN}|["' ])*)?$""")
+ELSEWHERE_RE = re.compile(r"(?:\s-R\b|\s--repo\b|\s-C\b|--git-dir\b|--work-tree\b)")
 
 
 def target_cwd(command: str, cwd: str) -> str:
-    """The directory the command runs in: a single leading `cd <dir> &&` moves it. Anything less plain keeps the session's."""
-    match = LEADING_CD_RE.match(command)
-    if not match or ELSEWHERE_RE.search(command[match.end():]):   # a second cd, or gh told which repository to use
+    """Where the command acts: exactly `cd <literal dir> && gh|git <plain args>` moves it. Anything else keeps the session's."""
+    match = CD_THEN_ONE_RE.match(command)
+    if not match or ELSEWHERE_RE.search(command):
         return cwd
-    target = Path(cwd) / os.path.expandvars(os.path.expanduser(next(g for g in match.groups() if g)))
-    return str(target) if target.is_dir() else cwd
+    target = (Path(cwd) / next(g for g in match.groups() if g)).resolve()
+    try:
+        session_top = Path(git(Path(cwd), "rev-parse", "--show-toplevel")).resolve()
+    except (subprocess.CalledProcessError, OSError):
+        session_top = None
+    if not target.is_dir() or (session_top and (target == session_top or session_top in target.parents)):
+        return cwd                                       # inside this repository (.git included): same gate as before
+    return str(target)
 
 
 def managed_root(cwd: str) -> Optional[Path]:

@@ -13,7 +13,7 @@ Pick the next pending block whose dependencies are done. `drydock.py status` nam
 
 1. `drydock.py block start <id>`. It creates `block/<id>` from the base and commits the pending state and specs. If it refuses because of an unexpected path, do not add that path to the block: ask the user.
 2. Dispatch the implementer for the block's tier with the block id, its tasks with their text, and the paths of the spec, the plan and the constitution. Per task it commits `test(<id>/<task>): …` red, then `feat(<id>/<task>): …`.
-3. `./verify.sh --fast`. If it fails, send the failure back to the implementer. After 2 retries, escalate one tier, once: set the block's `tier` and `tier_override` in `blocks.json` and dispatch that tier's implementer. If that fails too, stop and ask the user.
+3. `./verify.sh --fast`. If it fails, send the failure back to the implementer. After 2 retries, escalate one tier, once: set the block's `tier` and `tier_override` in `blocks.json`, commit that edit (`chore(<id>): escalate tier`) so the tree stays clean for verify, and dispatch that tier's implementer. An escalated block is no longer T1: the user merges it. If that fails too, stop and ask the user.
 4. Dispatch the reviewer (the T3 reviewer for T3 blocks) with a clean context. It receives the block id, the acceptance criteria, the constitution path and the command `git diff <base>...HEAD`. It does not receive the implementer's report or your summary of the work.
 5. Pipe the reviewer's reply, unedited, into `drydock.py review record <id> --sha <HEAD>`. If the first line is not a verdict, dispatch the reviewer again; never edit the reply. On `verdict: changes`: the implementer fixes, the reviewer reviews the delta, at most 2 rounds; after that the user decides.
 6. `./verify.sh` (full) on the approved commit. If it fails: fix and go back to step 3.
@@ -21,6 +21,8 @@ Pick the next pending block whose dependencies are done. `drydock.py status` nam
 8. Merge.
    - T1: `drydock.py block merge <id>`. While CI runs it exits 1 with `checks not green yet`: wait and run it again. If it refuses for another reason, the user merges this block as below.
    - T2 and T3: the user merges, by approving `gh pr merge block/<id> --squash --delete-branch --match-head-commit <HEAD>` or on the web. Then `drydock.py block close <id>`.
+
+   Pass `--attempts <n>` (implementer dispatches) and `--findings <n>` (review findings) to `block merge` or `block close` when they differ from 1 and 0; they go to `metrics.jsonl`.
 
 No commit enters between the `approve` verdict, the full verify and the PR, or between the PR and the merge. Evidence and verdicts are tied to the commit: a new commit means steps 3 to 6 again.
 
