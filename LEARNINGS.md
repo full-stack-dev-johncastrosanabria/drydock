@@ -22,3 +22,15 @@
 | 2026-11-16 | H5 baseline 08: without the skill the model found every seeded defect, including the requirement with no test, but ranked it fourth of six, accepted three product limits on its own and reviewed in its own session. | Phase 8 is about who reviews and who decides, not about finding more: clean-context reviewer, every Decision `open`, nothing fixed in the phase. |
 | 2026-11-16 | H6 step 1, .NET SDK 10.0.201 on macOS, `dotnet new` solution (`.slnx`) with xunit 2.9.3 and VSTest: the five commands of `verify-steps/dotnet.json` exit 0 (format 2.6 s, build 0.6 s, unit 0.9 s, integration 0.8 s on a three-test solution); an integration filter that matches no test exits 0 with a warning; `red-first` fails a `.cs` commit with no test and passes a test commit that does not compile followed by its implementation (0.1 s). `actions/checkout` v7.0.1 and `actions/setup-dotnet` v6.1.0 exist. | `verify-steps/dotnet.json` and the CI template stay as they are. An empty integration step passes silently: a slice with integration tests must check they ran. |
 | 2026-11-16 | H6 step 1, architecture tests: NetArchTest.Rules 1.3.2 is from 2021-05 with no release since; TngTech.ArchUnitNET 0.13.5 (2026-10-26, Apache-2.0, 14 releases since 2025, repository pushed today) has runners for xunit 2 and 3. A layer rule (`Types().That().ResideInNamespace(...).Should().NotDependOnAny(...)`) compiles with `-warnaserror` and passes on net10.0 inside the unit step. | The pilot uses `TngTech.ArchUnitNET.xUnit` 0.13.5. Not checked: that the rule fails on a real violation. Sources: nuget.org registration index, github.com/TNG/ArchUnitNET. |
+
+## Pilot (H6): tool library on .NET 10
+
+Product repository: `~/Developer/tool-library`. One row per block, filled when the block closes.
+
+| Block | Tier | Attempts | Reviewer findings | Verify failures | TDD exemptions | User interventions | red-first (s) | CI (min) | Auto-merge wait (min) | Reached auto-merge? If not, why | Review file matches the reviewer's answer? |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+
+Per phase, what the prose did not cover or got wrong:
+
+| Phase | What happened | Rule to add, tighten or delete |
+|---|---|---|
