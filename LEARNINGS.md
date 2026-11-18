@@ -42,6 +42,7 @@ Product repository: `~/Developer/tool-library`. One row per block, filled when t
 | B10 | T3 | 2 | 9 (1 blocking: no red test commit; 8 not) | 0 | 0 | 3: text diff, the rewrite decision, the merge click | not measured | not measured | n/a (T3 stops for the user) | n/a | Round 1 no (the session shortened one section); round 2 yes (read from the reviewer's file) |
 | B11 | T3 | 2 | 7 (1 blocking: releases never activated stay in `releases/`; 6 not) | 0 | 0 | 2: the fix decision, the merge click | not measured | not measured | n/a (T3 stops for the user) | n/a | Yes, both rounds read from the reviewer's file |
 | B12 | T2 | 1 | 3, none blocking | 0 | 0 | 1: the merge click | not measured | not measured | n/a (T2 stops for the user) | n/a | Yes, read from the reviewer's file |
+| B13 | T1 | 2 | 5, none blocking (the guide made claims it could have checked itself) | 0 | 0 | 1: choosing between fix and merge | not measured | not measured | n/a | n/a | Yes, read from the reviewer's file |
 
 Per phase, what the prose did not cover or got wrong:
 
