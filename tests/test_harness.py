@@ -29,6 +29,20 @@ class HarnessTests(RepoCase):
         self.install("--force")
         self.assertEqual((self.repo / ".gitignore").read_text(), before)
 
+    def test_install_guards_the_scripts_deploy_json_names(self):     # provision.sh desplegó antes del gate del usuario
+        self.write_json(".drydock/deploy.json", {"deploy": "./ops/deploy.sh --prod", "smoke": "./ops/smoke.sh",
+                                                 "ask": ["ops/rollback.sh"], "deny": ["./ops/provision.sh"]})
+        self.assertEqual(self.install().returncode, 0)
+        permissions = self.read_json(".claude/settings.json")["permissions"]
+        for rule in ("Bash(*ops/deploy.sh*)", "Bash(*ops/rollback.sh*)"):
+            self.assertIn(rule, permissions["ask"])
+        self.assertIn("Bash(*ops/provision.sh*)", permissions["deny"])
+        self.assertFalse(any("smoke" in rule for rule in permissions["ask"] + permissions["deny"]))
+        self.write_json(".drydock/deploy.json", {"deploy": "./ops/deploy.sh", "smoke": "x", "deny": "ops/provision.sh"})
+        r = self.install()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("deny", r.stderr)
+
     def test_install_idempotent(self):
         self.install()
         before = self.snapshot()
