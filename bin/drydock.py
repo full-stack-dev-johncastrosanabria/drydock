@@ -1179,7 +1179,7 @@ def build_parser() -> argparse.ArgumentParser:
     p.set_defaults(fn=cmd_harness)
     sub.add_parser("agents").add_subparsers(dest="sub", required=True).add_parser("render").set_defaults(fn=cmd_agents)
     p = sub.add_parser("doc").add_subparsers(dest="sub", required=True).add_parser("new")
-    p.add_argument("kind", choices=("brief", "stack", "audit", "adr", "skills", "final-review", "agents", "claude", "claude-local"))
+    p.add_argument("kind", choices=("brief", "stack", "audit", "adr", "skills", "final-review", "pending", "agents", "claude", "claude-local"))
     p.add_argument("slug", nargs="?")
     p.set_defaults(fn=cmd_doc_new)
     sub.add_parser("deploy").set_defaults(fn=cmd_deploy)
