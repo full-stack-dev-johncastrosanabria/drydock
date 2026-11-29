@@ -109,7 +109,9 @@ def red_first(root: Path, config: dict) -> tuple:
         message = git(root, "log", "-1", "--format=%B", sha)
         scope = (SCOPE_RE.match(message) or [None, None])[1]
         touches_test = any(matches(f, config["test_globs"]) for f in files)
-        touches_src = any(matches(f, config["src_globs"]) and not matches(f, config["test_globs"]) for f in files)
+        others = [f for f in files if not matches(f, config["test_globs"])]
+        # a test that ships with any other file vouches for it, so it needs its red commit wherever that file lives
+        touches_src = any(matches(f, config["src_globs"]) for f in others) or (touches_test and bool(others))
         if touches_src:
             trailer = TRAILER_RE.search(message)
             if trailer:
