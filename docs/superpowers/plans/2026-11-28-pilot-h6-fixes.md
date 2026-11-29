@@ -12,7 +12,7 @@ How this work runs:
 
 Each one let a wrong state pass with no error.
 
-Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C11 (and P9). C5 already held. C7 is not a bug: `block start` prints that it carries the unpushed base commits on purpose; what the reviewer lacked is the note in the PR body, so it moves to P6.
+Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C11, C12 (and P9). C5 already held. C7 is not a bug: `block start` prints that it carries the unpushed base commits on purpose; what the reviewer lacked is the note in the PR body, so it moves to P6.
 
 | id | target | change | rows |
 |---|---|---|---|
@@ -26,6 +26,7 @@ Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C
 | C8 | `drydock.py` `block close` | When local base is behind `origin/<base>`, say "local <base> is behind; pull first", not "block is not in progress". | L114 |
 | C9 | `drydock.py` `doc new final-review` | Write `final-review-<slice>.md` for slices after the first; phase 8 names that path. Today it refuses and a session would overwrite slice 001's review. | L188 |
 | C10 | `drydock.py` `ensure_gitignore` | Write `!.drydock/bin/`; a stack's `bin/` ignore hid the harness scripts. | L76 |
+| C12 | `verify.py` | Found during this work: the evidence took HEAD's sha after the steps, so a commit made while verify ran got a green evidence it never had. Now the sha is read first, and a moved HEAD fails the run. | (2026-11-28) |
 | C11 | `drydock.py` `UNSUPPORTED_RE` | Read only lines inside the phase sections (or only checkbox lines); Spec Kit's own Dependencies bullets were read as malformed tasks. | L89 |
 
 ## Group 2: process holes
@@ -113,6 +114,7 @@ Product only, no skill change: `b12-ca-cert-test-rojo`, `b12-t017-rollback-texto
 - E1: pre-pilot rows. `dontAsk` cannot run `init` or write phase artefacts (LEARNINGS.md:6); `.serena/` makes `block start` refuse (LEARNINGS.md:7, decision U6).
 - E2 (L177): if `pr_gate.py` times out on a clean profile, it measures and logs its own run time to `.drydock/local/`.
 - E3: rerun scenarios H3 to H5 once with the new phase text.
+- E4b: drydock's own `.drydock/bin/verify.py` is the harness copy this repo runs; it gets the new `templates/verify.py` (C3, C12) with `harness install --force` as a `chore/` change.
 - E4: tool-library gets the template and hook fixes only after `harness install --force` and `agents render` run there, before slice 003 resumes.
 - E5: second pilot on another stack with empty memory.
 
