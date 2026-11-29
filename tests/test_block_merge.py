@@ -100,13 +100,21 @@ class BlockMergeTests(BlocksCase):
 
     def test_block_close_reads_merge_from_gh(self):
         self.assertEqual(self.cli("block", "close", "B01", env=self.gh.env).returncode, 1)   # el PR sigue abierto
+        reviewed = self.head()
         self.git("switch", "-q", "main")
         self.git("merge", "-q", "--squash", "block/B01")
         sha = self.commit("block/B01 (#7)")
-        self.gh.set(pr=self.open_pr(state="MERGED", mergeCommit={"oid": sha}))
+        self.gh.set(pr=self.open_pr(state="MERGED", mergeCommit={"oid": sha}, headRefOid=reviewed))
         r = self.cli("block", "close", "B01", env=self.gh.env)
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.block_of("B01")["status"], "done")
+
+    def test_block_close_refuses_a_pr_whose_head_was_not_reviewed_for_the_block(self):   # un PR viejo con la misma rama
+        self.gh.set(pr=self.open_pr(number=1, state="MERGED", mergeCommit={"oid": self.head()}, headRefOid="1" * 40))
+        r = self.cli("block", "close", "B01", env=self.gh.env)
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("no approving review", r.stderr)
+        self.assertEqual(self.block_of("B01")["status"], "in_progress")
 
     def reviewed(self, message, files=None):
         self.commit(message, files)
