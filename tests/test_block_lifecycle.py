@@ -74,6 +74,13 @@ class BlockLifecycleTests(BlocksCase):
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD"), "main")
         self.assertEqual(self.cli("block", "start", "B02").returncode, 0)        # el cierre viaja en el siguiente start
 
+    def test_block_close_on_a_base_that_did_not_pull_says_so(self):    # gh pr merge fusionó, pero su git pull falló
+        self.cli("block", "start", "B01")
+        self.git("switch", "-q", "main")
+        r = self.cli("block", "close", "B01")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("git pull --ff-only origin main", r.stderr)
+
     def test_block_close_rejects_sha_not_on_base(self):
         self.cli("block", "start", "B01")
         sha = self.commit("feat(B01/T001): x", {"src/x.txt": "x\n"})             # nunca se integró
