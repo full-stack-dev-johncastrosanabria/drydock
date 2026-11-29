@@ -50,6 +50,8 @@ Status 2026-11-28: done with a red test each: P1 (deploy.json `ask`/`deny`), P2,
 
 ### 2b. Phase text
 
+Status 2026-11-28: done in the phase files, plus the README command table and the Claude adapter. L87 went to phase 5 (the first slice that deploys), where the plan is made. L79 skipped as minor.
+
 `phases/1-requirements.md`: L57 (each criterion says where its number comes from), L58 (slice 0 holds no complete capability), L59 (walk first visit to first result, list every wait), L60 (brief's commit includes what `init` created), L62 (an open question names what depends on it), L87 (list what the user must buy or create before the first deploy slice), L162 (ask the users' time zone when there are deadlines or windows).
 
 `phases/2-architecture.md`: L62 (a decision that contradicts the brief stops and shows the brief's diff), L63 (floating patch allowed for OS-patched packages, with channel and restart), L64 (CI runs `./verify.sh` only; test commands in `stack.md` literally), L66 (layout names the namespaces a layer test checks), L133 (deploy target exists, or the stack names a free stand-in), L158 (a «verified» claim names command and date, or «to verify in slice N» with a task).
@@ -75,11 +77,15 @@ Sources rule (wherever the shared rule lives): L66 (a licence that is not plain 
 
 ### 2c. Agent templates
 
+Status 2026-11-28: done (commit 534cf32), and phase 8 R1 in the final reviewer's template.
+
 `templates/agents/*` (implementer and reviewer): L68 (plural in the implementer template), L93 (implementer and reviewer agree on the trailer for a commit with nothing to test), L95 (reviewer names every file outside the task's list), L97, L102, L104 (each behaviour test fails in its commit because of that test; replaces `mem:red-first-sin-relleno`), L122 (reviewer names code that belongs to a later task), L130 (a red that is only a missing file or type gets a mutation check), L139, L141 (verdict to a file; with P2), L142 (nothing from another project), L143 (a T3 script block runs a failure sequence), L178 (a task validated on the target gets whatever text check can be written; replaces `mem:tests-texto-scripts-ops`).
 
 `templates/AGENTS.md.tmpl`: L164 (the «Never» line names the allowed `TDD-Exempt` cases: pure refactor, scaffolding, generated code; replaces `mem:tdd-exempt-renombrado-puro`, which narrowed it to renames).
 
 ## Group 3: memory rules into the skill
+
+Status 2026-11-28: each of the eleven entries below was checked by text search against its destination; all are there.
 
 Every product memory entry that is a skill rule is covered above. After groups 1 and 2 land, check each against its destination, then the second pilot starts with empty memory (L176).
 
@@ -101,6 +107,8 @@ Product only, no skill change: `b12-ca-cert-test-rojo`, `b12-t017-rollback-texto
 
 ## Group 4: reliability of phase-8 decisions
 
+Status 2026-11-28: R1 to R8 done in `phases/8-review.md` and the final reviewer's template (commit b738d8a).
+
 `phases/8-review.md`:
 - R1 (L189): a proposed fix that names a code location is checked against the code before the user decides. H18(c) and H19 pointed at the wrong place.
 - R2 (L166): a leftover state is followed through the next deploy and the next rollback before it is called harmless.
@@ -112,6 +120,8 @@ Product only, no skill change: `b12-ca-cert-test-rojo`, `b12-t017-rollback-texto
 - R8: see decision U4.
 
 ## Group 5: clean profile and second pilot
+
+Status 2026-11-28: E1 (README) and E4b done. E2 waits for the clean-profile run: it only applies if the timeout shows up there. E3, E4 and E5 are the user's: E3 spends API credit, E4 changes the pilot product, E5 is the second pilot.
 
 - E1: pre-pilot rows. `dontAsk` cannot run `init` or write phase artefacts (LEARNINGS.md:6); `.serena/` makes `block start` refuse (LEARNINGS.md:7, decision U6).
 - E2 (L177): if `pr_gate.py` times out on a clean profile, it measures and logs its own run time to `.drydock/local/`.
