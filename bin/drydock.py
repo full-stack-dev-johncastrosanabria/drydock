@@ -1026,6 +1026,11 @@ def cmd_gate_pass(root: Path, args) -> None:
     state["phase"] = new
     save_state(root, state)
     print("gate %s closed -> %s" % (phase, new))
+    if phase in ("architecture", "prepare"):
+        if phase == "architecture":                      # phase 3 dispatches the auditor
+            cmd_agents(root, args)
+        # Claude Code loads agents, skills and hooks when a session starts
+        print("open a new session before phase %s: this one does not see what was just installed" % new)
 
 
 def cmd_slice_set(root: Path, args) -> None:
