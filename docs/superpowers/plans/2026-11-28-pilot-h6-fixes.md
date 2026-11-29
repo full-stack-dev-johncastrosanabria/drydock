@@ -33,6 +33,8 @@ Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C
 
 ### 2a. CLI and harness
 
+Status 2026-11-28: done with a red test each: P1 (deploy.json `ask`/`deny`), P2, P3 (metrics `review_findings`, `pr_threads`), P4, P5, P6 (takes C7), P7 (CLI and phases 3 to 5), P8 (template; the phase 7 and 8 text is still open), U5 (CLI; phase 7 text still open), U6. The dotnet verify template now uses the pilot's checked commands (L75). P10 moves to phase 7's slice close: in phase 4 there is no product to start yet.
+
 | id | target | change | rows |
 |---|---|---|---|
 | P1 | `harness install`, phase 4 | Ask rules for the commands in `deploy.json` and for every product script that deploys or prints a secret (here `provision.sh`), with the reason as the hook message. `provision.sh` deployed before the user's gate. | L184, L187 |
