@@ -419,9 +419,30 @@ def specs_gate_errors(root: Path) -> list:
         return ["no slice set: run drydock.py slice set <id>"]
     folder = "specs/%s/" % state["slice"]
     # Spec Kit prints the analyze report and writes nothing; without the file the gate has nothing to show for it.
-    return ["%s not found: %s" % (what, folder + name)
-            for what, name in (("tasks file", "tasks.md"), ("analysis report", "analysis.md"))
-            if not (root / folder / name).is_file()]
+    errors = ["%s not found: %s" % (what, folder + name)
+              for what, name in (("tasks file", "tasks.md"), ("analysis report", "analysis.md"))
+              if not (root / folder / name).is_file()]
+    return errors or undecided_findings(root / folder / "analysis.md")
+
+
+def undecided_findings(path: Path) -> list:
+    # a finding is a table row whose first cell is its id; a decision is that id in a table with a Decision column
+    severe, decided, header = [], set(), None
+    for line in path.read_text().splitlines():
+        if not line.startswith("|"):
+            header = None
+            continue
+        cells = [c.strip() for c in line.strip().strip("|").split("|")]
+        if header is None:
+            header = cells
+        elif not set("".join(cells)) <= set("-: "):
+            if any(c in ("CRITICAL", "HIGH") for c in cells):
+                severe.append(cells[0])
+            col = next((i for i, h in enumerate(header) if h.lower().startswith("decisi")), None)
+            if col is not None and col < len(cells) and cells[col]:
+                decided.add(cells[0])
+    return ["analysis.md: HIGH or CRITICAL finding %s has no decision (a row in a table with a Decision column)" % f
+            for f in dict.fromkeys(severe) if f not in decided]
 
 
 SWEEP_PATHS = (".drydock/", "PROJECT_STATE.md", ".gitignore", "specs/", "docs/", ".specify/", ".claude/skills/")
