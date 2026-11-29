@@ -30,7 +30,7 @@ Turn the slice's task list into blocks: units of work small enough for one imple
                 "status": "pending", "tasks": [{"id": "T001", "score": {"novelty": 0, "scope": 0, "risk": 0, "testing": 0, "ambiguity": 0}}]}]}
    ```
 
-   Ids are `B01`, `B02`, … Every task in `tasks.md` goes in exactly one block. To raise a block above its computed tier, set `tier` and put the reason in `tier_override`. A tier is never lowered.
+   Ids are `B01`, `B02`, … and never repeat in a project: a later slice continues after the last id in `.drydock/metrics.jsonl`, because the id names the block's branch and PR. Every task in `tasks.md` goes in exactly one block. To raise a block above its computed tier, set `tier` and put the reason in `tier_override`. A tier is never lowered.
 5. Run `drydock.py blocks validate` and fix what it reports until it exits 0.
 6. Show the plan as a table (block, tier, tasks, reason for the tier) and stop.
 
