@@ -497,13 +497,28 @@ def review_verdict(root: Path, block_id: str, sha: str) -> Optional[str]:
     return {"verdict: approve": "approve", "verdict: changes": "changes"}.get(first)
 
 
+def unimplemented_tasks(root: Path, block_id: str) -> list:
+    """Tasks of the block with no feat(<block>/<task>) commit and no TDD-Exempt commit in that scope."""
+    diff_base, start = start_commit(root, block_id)
+    done = set()
+    for message in git(root, "log", "--format=%B%x00", "%s..HEAD" % (start or diff_base)).split("\0"):
+        match = re.match(r"\s*(\w+)\(%s/(T\d{3,})\)!?:" % re.escape(block_id), message)
+        if match and (match.group(1) == "feat" or re.search(r"^TDD-Exempt:\s*\S", message, re.M)):
+            done.add(match.group(2))
+    tasks = [t.get("id") for t in find_block(load_blocks(root), block_id).get("tasks") or []]
+    return [t for t in tasks if t not in done]
+
+
 def block_step(root: Path, block_id: str) -> str:
     head = git(root, "rev-parse", "HEAD")
     passed = passed_clean(root, head)
     verdict = review_verdict(root, block_id, head)
     full = evidence(root, head, "full") or {}
+    todo = unimplemented_tasks(root, block_id)
+    if todo:
+        return "implement %s (test commit, then feat(%s/%s) commit) and run ./verify.sh --fast" % (todo[0], block_id, todo[0])
     if not passed:
-        return "implement the next task (test commit, then feat commit) and run ./verify.sh --fast"
+        return "run ./verify.sh --fast on a clean tree"
     if verdict is None:
         return "dispatch the reviewer, then drydock.py review record %s --sha %s" % (block_id, head[:12])
     if verdict == "changes":

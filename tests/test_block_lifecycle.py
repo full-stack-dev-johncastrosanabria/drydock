@@ -121,6 +121,8 @@ class BlockLifecycleTests(BlocksCase):
         self.assertIn("block: B01", self.status())
         self.assertIn("block/B01", self.status())
         self.assertIn("./verify.sh --fast", self.status())
+        for t in ("T001", "T002", "T003"):
+            self.commit(f"feat(B01/{t}): x", {f"src/{t}.txt": "x\n"})
         self.write_evidence(mode="fast")
         self.assertIn("review record B01", self.status())
         self.write_review("B01", "changes")
