@@ -432,6 +432,12 @@ def evidence(root: Path, sha: str, mode: str) -> Optional[dict]:
     return data if isinstance(data, dict) else None
 
 
+def passed_clean(root: Path, sha: str) -> bool:
+    # evidence from a dirty tree tested files that are not in the commit
+    return any((evidence(root, sha, mode) or {}).get("result") == "pass" and (evidence(root, sha, mode) or {}).get("dirty") is False
+               for mode in ("fast", "full"))
+
+
 def review_verdict(root: Path, block_id: str, sha: str) -> Optional[str]:
     path = root / ".drydock" / "local" / "reviews" / ("%s-%s.md" % (block_id, sha))
     try:
@@ -443,7 +449,7 @@ def review_verdict(root: Path, block_id: str, sha: str) -> Optional[str]:
 
 def block_step(root: Path, block_id: str) -> str:
     head = git(root, "rev-parse", "HEAD")
-    passed = any((evidence(root, head, mode) or {}).get("result") == "pass" for mode in ("fast", "full"))
+    passed = passed_clean(root, head)
     verdict = review_verdict(root, block_id, head)
     full = evidence(root, head, "full") or {}
     if not passed:
@@ -648,8 +654,8 @@ def review_record(root: Path, args) -> None:
     head = git(root, "rev-parse", "HEAD")
     if len(args.sha) < 7 or not head.startswith(args.sha):
         raise CliError(1, "%s is not HEAD (%s)" % (args.sha, head[:7]))
-    if not any((evidence(root, head, mode) or {}).get("result") == "pass" for mode in ("fast", "full")):
-        raise CliError(1, "no passing verify evidence for %s; run ./verify.sh --fast first" % head[:7])
+    if not passed_clean(root, head):
+        raise CliError(1, "no passing verify evidence from a clean tree for %s; commit or stash, then run ./verify.sh --fast" % head[:7])
     try:
         text = sys.stdin.buffer.read().decode("utf-8")
     except UnicodeDecodeError:
