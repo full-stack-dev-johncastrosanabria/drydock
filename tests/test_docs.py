@@ -11,6 +11,13 @@ class DocTests(RepoCase):
             self.assertEqual((r.returncode, r.stdout.strip()), (0, f"docs/drydock/{kind}.md"), r.stderr)
             self.assertEqual((self.repo / f"docs/drydock/{kind}.md").read_text(), (TEMPLATES / "docs" / f"{kind}.md").read_text())
 
+    def test_doc_new_final_review_is_per_slice(self):                  # otros documentos citan la revisión del slice anterior
+        self.write("docs/drydock/final-review.md", "slice 001\n")
+        self.set_state(slice="002-fix")
+        r = self.cli("doc", "new", "final-review")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "docs/drydock/final-review-002-fix.md"), r.stderr)
+        self.assertEqual((self.repo / "docs/drydock/final-review.md").read_text(), "slice 001\n")
+
     def test_doc_new_never_overwrites(self):
         self.write("docs/drydock/brief.md", "mine\n")
         r = self.cli("doc", "new", "brief")
