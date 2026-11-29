@@ -735,7 +735,10 @@ def review_record(root: Path, args) -> None:
     if not passed_clean(root, head):
         raise CliError(1, "no passing verify evidence from a clean tree for %s; commit or stash, then run ./verify.sh --fast" % head[:7])
     try:
-        text = sys.stdin.buffer.read().decode("utf-8")
+        raw = (root / args.file).read_bytes() if args.file else sys.stdin.buffer.read()
+        text = raw.decode("utf-8")
+    except OSError as e:
+        raise CliError(1, "cannot read %s: %s" % (args.file, e.strerror))
     except UnicodeDecodeError:
         raise CliError(1, "review is not valid UTF-8")
     if (text.splitlines() or [""])[0] not in ("verdict: approve", "verdict: changes"):
@@ -1126,6 +1129,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("review").add_subparsers(dest="sub", required=True).add_parser("record")
     p.add_argument("id")
     p.add_argument("--sha", required=True)
+    p.add_argument("--file", help="the review the reviewer wrote, relative to the repository root; default: stdin")
     p.set_defaults(fn=review_record)
     p = block_parser.add_parser("merge")
     p.add_argument("id")
