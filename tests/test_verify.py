@@ -50,6 +50,15 @@ class VerifyTests(VerifyCase):
         self.assertEqual(self.verify().returncode, 0)
         self.assertIs(self.evidence("full")["dirty"], True)
 
+    def test_a_commit_during_the_run_does_not_get_the_evidence(self):  # un agente hizo commit mientras verify corría
+        self.set_verify(steps=[{"name": "commit", "mode": "fast", "run": "git commit -q --allow-empty -m moved"}])
+        start = self.head()
+        r = self.verify("--fast")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("HEAD moved", r.stdout + r.stderr)
+        self.assertFalse((self.repo / f".drydock/local/evidence/{self.head()}.fast.json").exists())
+        self.assertEqual(self.read_json(f".drydock/local/evidence/{start}.fast.json")["result"], "fail")
+
     def test_config_errors_exit_2(self):
         self.write_json(".drydock/verify.json", {"steps": OK, "red": "true"})      # red sin src_globs ni test_globs
         self.assertEqual(self.verify().returncode, 2)
