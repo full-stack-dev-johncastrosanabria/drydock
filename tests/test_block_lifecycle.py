@@ -76,6 +76,18 @@ class BlockLifecycleTests(BlocksCase):
         self.assertIn("%s docs(001-skeleton): spec, plan and tasks" % carried[:7], r.stdout)
         self.assertNotIn("feat(B01/T001)", r.stdout.split("### Carried from the base")[1])
 
+    def test_status_names_the_next_task_without_a_feat_commit(self):  # verify en verde no significa bloque terminado
+        self.cli("block", "start", "B01")
+        self.assertIn("implement T001", self.status())
+        self.commit("test(B01/T001): x", {"tests/x.txt": "x\n"})
+        self.commit("feat(B01/T001): x", {"src/x.txt": "x\n"})
+        self.write_evidence(mode="fast")
+        self.assertIn("implement T002", self.status())
+        self.commit("refactor(B01/T002): rename\n\nTDD-Exempt: pure rename", {"src/y.txt": "y\n"})
+        self.commit("feat(B01/T003): z", {"src/z.txt": "z\n"})
+        self.write_evidence(mode="fast")
+        self.assertIn("dispatch the reviewer", self.status())
+
     def test_block_close_marks_done_and_appends_metrics(self):
         self.cli("block", "start", "B01")
         self.commit("feat(B01/T001): x", {"src/x.txt": "x\n"})
