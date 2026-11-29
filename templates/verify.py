@@ -134,6 +134,7 @@ def main(argv: Optional[list] = None) -> int:
     mode = "fast" if parser.parse_args(argv).fast else "full"
     root = repo_root()
     config = load_config(root)
+    sha = git(root, "rev-parse", "HEAD")                 # the commit under test; evidence never goes to a later one
     steps, exempt, failed = [], [], None
     for step in config["steps"]:
         if mode == "fast" and step["mode"] == "full":
@@ -147,7 +148,8 @@ def main(argv: Optional[list] = None) -> int:
         code, exempt = red_first(root, config)
         steps.append({"name": "red-first", "exit": code, "seconds": round(time.monotonic() - start, 2)})
         failed = "red-first" if code else None
-    sha = git(root, "rev-parse", "HEAD")
+    if failed is None and git(root, "rev-parse", "HEAD") != sha:
+        failed = "HEAD moved during the run; run verify again"
     evidence = {"sha": sha, "mode": mode, "result": "fail" if failed else "pass",
                 "dirty": bool(git(root, "status", "--porcelain")), "steps": steps,
                 "tdd_exempt": exempt, "finished_at": now()}
