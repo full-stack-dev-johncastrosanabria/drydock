@@ -6,7 +6,7 @@ class DocTests(RepoCase):
         self.cli("init")
 
     def test_doc_new_copies_the_template(self):
-        for kind in ("brief", "stack", "audit", "final-review"):
+        for kind in ("brief", "stack", "audit", "final-review", "pending"):
             r = self.cli("doc", "new", kind)
             self.assertEqual((r.returncode, r.stdout.strip()), (0, f"docs/drydock/{kind}.md"), r.stderr)
             self.assertEqual((self.repo / f"docs/drydock/{kind}.md").read_text(), (TEMPLATES / "docs" / f"{kind}.md").read_text())
