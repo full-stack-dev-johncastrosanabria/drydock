@@ -1003,9 +1003,26 @@ def cmd_harness(root: Path, args) -> None:
             os.chmod(str(dst), 0o755)
         print("%s %s" % ("overwrote" if existed else "created", rel))
     settings = root / ".claude" / "settings.json"
-    write_json(settings, merge_settings(load_json(settings, {}), load_json(templates_dir() / "settings.json", {})))
+    merged = merge_settings(load_json(settings, {}), load_json(templates_dir() / "settings.json", {}))
+    write_json(settings, merge_settings(merged, {"permissions": deploy_rules(root)}))
     print("merged .claude/settings.json")
     ensure_gitignore(root)
+
+
+def deploy_rules(root: Path) -> dict:
+    """The deploy command and the scripts deploy.json lists in "ask" need the user's yes; those in "deny"
+    print a one-time secret, so an agent never runs them and the user runs them in their own terminal."""
+    config = load_json(root / ".drydock" / "deploy.json", {})
+    if not isinstance(config, dict):
+        return {}
+    rule = lambda command: "Bash(*%s*)" % command.split()[0].removeprefix("./")
+    rules = {"ask": [rule(config["deploy"])] if isinstance(config.get("deploy"), str) and config["deploy"].strip() else []}
+    for kind in ("ask", "deny"):
+        paths = config.get(kind, [])
+        if not isinstance(paths, list) or not all(isinstance(x, str) and x.strip() for x in paths):
+            raise CliError(1, '.drydock/deploy.json: "%s" must be a list of script paths' % kind)
+        rules.setdefault(kind, []).extend(rule(x) for x in paths)
+    return rules
 
 
 DOC_KINDS = {"agents": ("AGENTS.md.tmpl", "AGENTS.md"), "claude": ("CLAUDE.md.tmpl", "CLAUDE.md"),
