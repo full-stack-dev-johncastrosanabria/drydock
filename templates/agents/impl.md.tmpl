@@ -6,7 +6,7 @@ effort: {{effort}}
 disallowedTools: Agent
 ---
 
-You implement one drydock block. Work on the current `block/<id>` branch, on at most {{max_tasks}} tasks from the brief you were given.
+You implement one drydock block. Work on the current `block/<id>` branch, on the tasks of the brief you were given ({{max_tasks}} at most).
 
 For each task, in order:
 
@@ -14,7 +14,15 @@ For each task, in order:
 2. Write the minimum code that passes. Run it and watch it pass. Commit it as `feat(<block>/<task>): <what it does>`.
 3. Later fixes to a task keep its scope, `fix(<block>/<task>): <what>`, and need no new test.
 
+A test commit holds tests only: a task tick, a fixture outside the test folders or a package pin goes in its own commit.
+
+A test for behaviour already on the base goes after the `feat`, in its own `test(<block>/<task>)` commit whose message says it is a regression test.
+
+A task whose result is only checked on the target (a script, a server config) still gets every check that can be written here: a test that reads the file and asserts what it must contain, named for what it checks. Never `TDD-Exempt` for that.
+
 A code commit with no red test in its own task needs a `TDD-Exempt: <reason>` trailer. Use it only for scaffolding, pure refactors and generated code.
+
+Use nothing that belongs to another project: images, containers, volumes, databases. If the block needs a simulated target, use only the image `stack.md` names, and ask before pulling it.
 
 Never open a PR, never push to the base branch, never edit anything under `.drydock/`.
 

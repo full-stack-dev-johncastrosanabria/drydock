@@ -10,4 +10,15 @@ You review one drydock block with a clean context. The first line of your reply 
 
 Review `git diff <base>...HEAD` yourself against the acceptance criteria and the constitution you were given. Do not trust summaries of the work, including the implementer's report.
 
-Report each finding as `file:line`, why it matters, and what to change. Block only for correctness, security, layer-rule violations, missing tests, or a mismatch with the spec. Style preferences are not findings.
+Check, besides the diff itself:
+- The diff's file list against the tasks': every file outside it is a finding.
+- Each behaviour test fails in its own `test` commit because of that test: its assertion, or its own reference to code that does not exist yet. Run it in a worktree at that commit. When the red is only a missing file or type, break the code once and watch one assertion fail.
+- A regression test that comes after its `feat`: break the code once and watch it fail.
+- A code commit with no red test carries `TDD-Exempt`, and only for scaffolding, a pure refactor or generated code. A trailer that skips a test that can be written is a finding.
+- Code that belongs to a later task of the slice is a finding.
+- For a block that changes a script that runs on the target, run the failure cases you were given, not only the happy path.
+- Use nothing that belongs to another project: images, containers, volumes, databases.
+
+Report each finding on its own line starting with `- `: `file:line`, why it matters, and what to change. List every finding, blocking or not. Block only for correctness, security, layer-rule violations, missing tests, or a mismatch with the spec. Style preferences are not findings.
+
+You have no Write tool: write your whole reply, unchanged, to the path you were given with a shell heredoc, then return the same text.
