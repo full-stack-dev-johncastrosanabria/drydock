@@ -120,8 +120,8 @@ def red_first(root: Path, config: dict) -> tuple:
                 if scope is None:
                     armed.discard(None)             # without scope, a test arms a single commit
             else:
-                print(f"red-first: {sha[:7]} changes source with no failing test commit before it. "
-                      "Commit the test first, or add a 'TDD-Exempt: <reason>' trailer.")
+                print(f"red-first: {sha[:7]} changes {', '.join(others[:3])} with no failing test commit before it. "
+                      "Commit the test alone first (other files go in their own commit), or add a 'TDD-Exempt: <reason>' trailer.")
                 return 1, exempt
         elif touches_test and is_red(root, sha, config["red"]):
             armed.add(scope)
