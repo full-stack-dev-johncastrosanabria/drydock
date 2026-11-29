@@ -659,7 +659,12 @@ def block_close(root: Path, args) -> None:
     if has_origin(root) and args.merged_sha:
         raise CliError(1, "--merged-sha is only for repositories without an origin remote")
     if not args.merged_sha:
-        close_block(root, args.id, merged_oid(root, "block/%s" % args.id), args.attempts, args.findings)
+        # gh finds PRs by branch name, and an older slice may have merged a PR from a branch with this name
+        pr = pr_json(root, "block/%s" % args.id, "number,headRefOid")
+        if review_verdict(root, args.id, str(pr.get("headRefOid"))) != "approve":
+            raise CliError(1, "PR #%s for block/%s has head %s, with no approving review for %s; is it an older PR?"
+                           % (pr.get("number"), args.id, str(pr.get("headRefOid"))[:7], args.id))
+        close_block(root, args.id, merged_oid(root, str(pr.get("number"))), args.attempts, args.findings)
         return
     base = base_branch(root)
     ref = "origin/%s" % base if has_origin(root) else base
