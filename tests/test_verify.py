@@ -108,6 +108,15 @@ class RedFirstTests(VerifyCase):
         self.commit("feat(B01/T001): both", {"tests/run.sh": "test -f src/feature.txt\n", "src/feature.txt": "x\n"})
         self.assertEqual(self.verify("--fast").returncode, 1)
 
+    def test_unarmed_commit_with_test_and_non_source_file_fails(self):
+        self.commit("feat(B01/T001): script and its test", {"tests/run.sh": "test -f ops/deploy.sh\n", "ops/deploy.sh": "x\n"})
+        self.assertEqual(self.verify("--fast").returncode, 1)          # ops/ no es src_globs; el test lo arrastra igual
+
+    def test_armed_commit_with_test_and_non_source_file_passes(self):
+        self.commit("test(B01/T001): script exists", {"tests/run.sh": "test -f ops/deploy.sh\n"})
+        self.commit("feat(B01/T001): script", {"tests/run.sh": "test -x ops/deploy.sh || test -f ops/deploy.sh\n", "ops/deploy.sh": "x\n"})
+        self.assertEqual(self.verify("--fast").returncode, 0)
+
     def test_red_test_arms_only_its_task(self):
         self.red_test()
         self.impl()
