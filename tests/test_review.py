@@ -24,6 +24,10 @@ class ReviewTests(BlocksCase):
         self.write_evidence(mode="fast", result="fail")
         self.assertEqual(self.record("verdict: approve\n").returncode, 1)
 
+    def test_dirty_fast_evidence_does_not_count(self):
+        self.write_evidence(mode="fast", dirty=True)
+        self.assertEqual(self.record("verdict: approve\n").returncode, 1)
+
     def test_writes_review_verbatim(self):
         self.write_evidence(mode="fast")
         text = "verdict: changes\n\n- src/x.txt:1 missing validation\n"
