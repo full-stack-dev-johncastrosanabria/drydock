@@ -1,6 +1,6 @@
 {
   "base_branch": "main",
-  "src_globs": ["*.cs"],
+  "src_globs": ["*.cs", "*.cshtml", "*.razor"],
   "test_globs": ["tests/*", "*Tests/*"],
   "red": "dotnet test",
   "steps": [

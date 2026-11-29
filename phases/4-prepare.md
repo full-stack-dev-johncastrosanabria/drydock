@@ -11,7 +11,7 @@ Make the repository ready for agents to build in: a verify script that is proven
 1. Install the harness: `drydock.py harness install --stack <stack>`. If it answers `unknown stack`, use one of the stacks it lists when it is the product's, otherwise `--stack generic`, whose steps fail until you replace them.
 2. Edit `.drydock/verify.json` for this product:
    - `steps`: format, build and unit in mode `fast`; integration in mode `full`. Use the tools `stack.md` names, at its versions. A tool the stack does not name needs the user's yes and a row in `stack.md`.
-   - `red`: the command that runs the unit tests. `src_globs` and `test_globs`: the real layout, as `stack.md` describes it.
+   - `red`: the command that runs the unit tests. `src_globs`: every file a test can watch, in the layout `stack.md` describes: code, views and templates, and the scripts the product ships (deploy, provision). A commit that changes only files outside it needs no failing test first. Configuration values stay out; the reviewer checks those. `test_globs`: the test folders.
    - `base_branch`, if it is not `main`.
    - Exclude `.drydock/` from the stack's formatter and linter in their own configuration. The scripts there are the harness's; never reformat them to make a step pass.
    - The `dotnet` steps assume a `global.json` that pins the SDK and sets `"test": {"runner": "Microsoft.Testing.Platform"}` (without it `dotnet test` runs VSTest, which has no `--filter-trait`), and `RestorePackagesWithLockFile` in `Directory.Build.props` (without it `--locked-mode` checks nothing). CI's `setup-dotnet` reads the same `global.json`.
