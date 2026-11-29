@@ -39,6 +39,12 @@ class ValidateTests(BlocksCase):
         self.rejected(plan(block("B01", ["T001"])), "tasks.md:2: task id in unsupported format",
                       "tasks.md:3: task id in unsupported format", "tasks.md:4: task id in unsupported format")
 
+    def test_ids_outside_the_phase_sections_are_not_tasks(self):      # la sección de dependencias de Spec Kit
+        self.write("specs/001-skeleton/tasks.md", "## Phase 1: Setup\n- [ ] T001 ok\n\n## Dependencies & Execution Order\n"
+                   "- T001 → T002 → T003\n- T002 tras T001\n")
+        r = self.validate(plan(block("B01", ["T001"])))
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_empty_plan_rejected(self):
         self.write("specs/001-skeleton/tasks.md", "# Tasks\n\nNothing parseable here.\n")
         self.rejected(plan(), "no tasks found in specs/001-skeleton/tasks.md")
