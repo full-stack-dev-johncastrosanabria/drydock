@@ -64,6 +64,17 @@ class ValidateTests(BlocksCase):
         self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)
         self.assertEqual(self.state()["phase"], "blocks")
 
+    def test_gate_pass_specs_requires_a_decision_for_each_high_finding(self):
+        self.set_phase("specs", slice="001-skeleton")
+        report = "| ID | Category | Severity | Summary |\n|---|---|---|---|\n| F1 | Coverage | HIGH | x |\n| F2 | Style | LOW | y |\n"
+        self.write("specs/001-skeleton/analysis.md", report)
+        r = self.cli("gate", "pass", "specs")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("F1 has no decision", r.stderr)
+        self.write("specs/001-skeleton/analysis.md",
+                   "| ID | Severity | Decision | Resolution |\n|----|----|----|----|\n| F1 | HIGH | a | plan aligned |\n\n" + report)
+        self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)
+
     def test_score_range(self):
         bad = valid_plan()
         bad["blocks"][0]["tasks"][0]["score"]["risk"] = 3
