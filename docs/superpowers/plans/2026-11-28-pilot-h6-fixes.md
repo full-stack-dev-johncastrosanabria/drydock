@@ -118,6 +118,16 @@ Product only, no skill change: `b12-ca-cert-test-rojo`, `b12-t017-rollback-texto
 
 ## Decisions for the user
 
+Decided by the user, 2026-11-28:
+- U1: after a T2/T3 merge the session sums up and waits for the user; T1 blocks go on.
+- U2: a block may join tasks of the same tier from neighbouring modules, up to a task limit; T3 stays one task.
+- U3: no placeholder tests. A group enters verify with its first real test; an empty group fails with code 8 on purpose.
+- U4: in phase 8, a fresh agent that gets only the finding and the reason checks each proposed `accepted` against the code before the user decides.
+- U5: `docs/drydock/quickstart-run-<slice>.md` records each quickstart step (who ran it, when, result) in the closing commit; the build gate requires it.
+- U6: `init` adds known tool folders (`.serena/`, `.idea/`, …) to the product's `.gitignore`.
+
+Questions as asked:
+
 - U1 (L101): after a T2/T3 merge, does the session stop, or only when the user asked?
 - U2 (L88): may a block take neighbouring modules of the same tier? Slice 0 had 14 blocks for 19 tasks, 11 with one task. The block table has the overhead per block.
 - U3 (L65, L75, H22): phase 4's «one placeholder test per group» contradicts the pilot's no-filler rule. Option: every group starts with a real test, and an empty group fails verify with code 8 on purpose.
