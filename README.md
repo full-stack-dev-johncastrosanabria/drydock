@@ -12,6 +12,8 @@ ln -s "$HOME/Developer/drydock" "$HOME/.claude/skills/drydock"
 
 The CLI needs Python 3.9 or newer and nothing outside the standard library.
 
+Run `python3 ~/.claude/skills/drydock/bin/drydock.py init` yourself once per repository, and run the skill in the `default` or `acceptEdits` permission mode. `dontAsk` denies `init` (no allow rule exists before it runs) and every file a phase writes.
+
 ## Commands
 
 Run `python3 bin/drydock.py <command>`. Exit codes: 0 ok, 1 rejected or failed check, 2 environment (not a git repository, not initialized, unreadable state). Errors go to stderr as `error: <message>`.
