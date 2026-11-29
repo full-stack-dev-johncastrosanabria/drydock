@@ -30,6 +30,13 @@ if args[:2] == ["pr", "checks"]:
     print(json.dumps(checks))
     sys.exit(code)
 
+if args[:2] == ["api", "graphql"]:                       # hilos de revisión: $FAKE_GH_DIR/threads, una lista de isResolved
+    path = state / "threads"
+    resolved = json.loads(path.read_text()) if path.exists() else []
+    threads = {"nodes": [{"isResolved": r} for r in resolved], "pageInfo": {"hasNextPage": False}}
+    print(json.dumps({"data": {"repository": {"pullRequest": {"reviewThreads": threads}}}}))
+    sys.exit(0)
+
 if args[:2] == ["pr", "merge"]:
     pr = json.loads((state / "pr.json").read_text())
     sha = args[args.index("--match-head-commit") + 1]

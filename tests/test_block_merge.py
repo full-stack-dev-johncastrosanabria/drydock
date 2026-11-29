@@ -31,8 +31,8 @@ class BlockMergeTests(BlocksCase):
         r = self.merge("--attempts", "1", "--findings", "0")
         self.assertEqual(r.returncode, 0, r.stderr)
         calls = self.gh.calls()
-        self.assertEqual([c.split()[:2] for c in calls], [["pr", "view"], ["pr", "checks"], ["pr", "merge"], ["pr", "view"]])
-        self.assertIn(f"--squash --delete-branch --match-head-commit {head}", calls[2])
+        self.assertEqual([c.split()[:2] for c in calls], [["pr", "view"], ["pr", "checks"], ["api", "graphql"], ["pr", "merge"], ["pr", "view"]])
+        self.assertIn(f"--squash --delete-branch --match-head-commit {head}", calls[3])
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD"), "main")
         self.assertEqual((self.block_of("B01")["status"], self.state()["current_block"]), ("done", None))
         line = json.loads((self.repo / ".drydock/metrics.jsonl").read_text().splitlines()[-1])
@@ -91,6 +91,12 @@ class BlockMergeTests(BlocksCase):
     def test_stops_when_checks_fail(self):
         self.gh.set(checks="fail")
         self.refused("checks failed")
+
+    def test_refuses_while_review_threads_are_unresolved(self):        # un bot deja un comentario y su check sale NEUTRAL
+        (self.gh.dir / "threads").write_text(json.dumps([True, False]))
+        self.refused("1 unresolved review thread")
+        (self.gh.dir / "threads").write_text(json.dumps([True, True]))
+        self.assertEqual(self.merge().returncode, 0)
 
     def test_block_close_reads_merge_from_gh(self):
         self.assertEqual(self.cli("block", "close", "B01", env=self.gh.env).returncode, 1)   # el PR sigue abierto
