@@ -88,6 +88,14 @@ class BlockMergeTests(BlocksCase):
         self.assertIn("--merged-sha", r.stderr)
         self.assertEqual(self.block_of("B01")["status"], "in_progress")
 
+    def test_metrics_count_the_findings_drydock_can_see(self):        # --findings lo teclea la sesión; esto lo cuenta drydock
+        self.write(f".drydock/local/reviews/B01-{'0' * 40}.md", "verdict: changes\n\n- src/x.txt:1 a\n- src/x.txt:2 b\n")
+        self.write(f".drydock/local/reviews/B01-{self.head()}.md", "verdict: approve\n\n- src/x.txt:3 minor, not blocking\n")
+        (self.gh.dir / "threads").write_text(json.dumps([True, True]))
+        self.assertEqual(self.merge("--findings", "1").returncode, 0)
+        line = json.loads((self.repo / ".drydock/metrics.jsonl").read_text().splitlines()[-1])
+        self.assertEqual((line["findings"], line["review_findings"], line["pr_threads"]), (1, 3, 2))
+
     def test_stops_when_checks_fail(self):
         self.gh.set(checks="fail")
         self.refused("checks failed")
