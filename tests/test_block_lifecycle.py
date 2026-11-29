@@ -88,6 +88,19 @@ class BlockLifecycleTests(BlocksCase):
         self.write_evidence(mode="fast")
         self.assertIn("dispatch the reviewer", self.status())
 
+    def test_block_abandon_returns_to_the_base(self):                  # en el piloto, volver atrás era editar el estado a mano
+        self.cli("block", "start", "B01")
+        self.commit("feat(B01/T001): wrong path", {"src/x.txt": "x\n"})
+        r = self.cli("block", "abandon", "B01", "--reason", "task text was wrong")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD"), "main")
+        self.assertEqual((self.state()["current_block"], self.block_of("B01")["status"]), (None, "pending"))
+        self.assertEqual(self.git("branch", "--list", "block/B01"), "")
+        line = json.loads((self.repo / ".drydock/metrics.jsonl").read_text().splitlines()[-1])
+        self.assertEqual((line["abandoned"], line["reason"]), ("B01", "task text was wrong"))
+        self.assertEqual(self.cli("block", "start", "B01").returncode, 0)   # el id no cuenta como cerrado
+        self.assertEqual(self.cli("block", "abandon", "B02").returncode, 1)
+
     def test_block_close_marks_done_and_appends_metrics(self):
         self.cli("block", "start", "B01")
         self.commit("feat(B01/T001): x", {"src/x.txt": "x\n"})
