@@ -265,14 +265,16 @@ def doctor_report(root: Path) -> tuple:
 
 
 def parse_tasks(path: Path) -> tuple:
-    tasks, errors = {}, []
+    tasks, errors, in_phase = {}, [], True                # Spec Kit's other sections (Dependencies, …) cite ids freely
     for number, line in enumerate(path.read_text().splitlines(), 1):
+        if line.startswith("## "):
+            in_phase = line[3:].lstrip().startswith("Phase")
         match = TASK_RE.match(line)
         if match:
             tasks[match.group("id")] = match.group("text").strip()
         elif CHECKBOX_RE.match(line):
             errors.append("tasks.md:%d: checklist item without task id" % number)
-        elif UNSUPPORTED_RE.match(line):
+        elif in_phase and UNSUPPORTED_RE.match(line):
             errors.append("tasks.md:%d: task id in unsupported format" % number)
     return tasks, errors
 
