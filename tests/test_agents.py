@@ -67,3 +67,12 @@ class AgentsTests(RepoCase):
             self.assertEqual(r.returncode, 1)
             self.assertNotIn("Traceback", r.stderr)
             self.assertNotIn("Traceback", self.cli("doctor").stderr)
+
+
+class GateRendersAgentsTests(RepoCase):
+    def test_gate_pass_architecture_renders_the_agents(self):           # el auditor tiene que existir antes de abrir la fase 3
+        self.set_phase("architecture")
+        r = self.cli("gate", "pass", "architecture")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue((self.repo / ".claude/agents/drydock-auditor.md").is_file())
+        self.assertIn("open a new session", r.stdout)
