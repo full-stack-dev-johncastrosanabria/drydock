@@ -12,7 +12,7 @@ How this work runs:
 
 Each one let a wrong state pass with no error.
 
-Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C11, C12 (and P9). C5 already held. C7 is not a bug: `block start` prints that it carries the unpushed base commits on purpose; what the reviewer lacked is the note in the PR body, so it moves to P6.
+Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C11, C12 (and P9). C13, found 2026-11-29, is open. C5 already held. C7 is not a bug: `block start` prints that it carries the unpushed base commits on purpose; what the reviewer lacked is the note in the PR body, so it moves to P6.
 
 | id | target | change | rows |
 |---|---|---|---|
@@ -27,6 +27,7 @@ Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C
 | C9 | `drydock.py` `doc new final-review` | Write `final-review-<slice>.md` for slices after the first; phase 8 names that path. Today it refuses and a session would overwrite slice 001's review. | L188 |
 | C10 | `drydock.py` `ensure_gitignore` | Write `!.drydock/bin/`; a stack's `bin/` ignore hid the harness scripts. | L76 |
 | C12 | `verify.py` | Found during this work: the evidence took HEAD's sha after the steps, so a commit made while verify ran got a green evidence it never had. Now the sha is read first, and a moved HEAD fails the run. | (2026-11-28) |
+| C13 | `pr_gate.py` | Open. Two faults seen 2026-11-29 from a session opened in drydock. (a) The hook judges the repository of the hook input's `cwd` (the session's directory), not the one a `cd`, `git -C` or `gh --repo` inside the command points at: `cd ~/Developer/tool-library && gh pr create` was refused for drydock's HEAD `661e602`, not judged on tool-library's verified `c7c6f1b`. The silent direction: a session whose own HEAD has full evidence lets a PR or merge for another repository through unchecked. (b) It matches text anywhere in the command: a `python3` heredoc that only wrote the words of (a) into this file was refused as a PR. Fix: judge the repository the command targets, or ask when it cannot tell; match the command words, not text inside strings and heredocs. | (2026-11-29) |
 | C11 | `drydock.py` `UNSUPPORTED_RE` | Read only lines inside the phase sections (or only checkbox lines); Spec Kit's own Dependencies bullets were read as malformed tasks. | L89 |
 
 ## Group 2: process holes
