@@ -91,8 +91,8 @@ La herramienta `StructuredOutput` no existe en esta sesión (no está en la list
 - Las expresiones `SEP`, `PR_RE` y `PUSH_RE`: las repasé a mano, no las ejecuté.
 
 ### Critical Files for Implementation
-- /Users/johnbenjamincastrosanabria/.claude/plans/users-johnbenjamincastrosanabria-downlo-smooth-church.md
-- /Users/johnbenjamincastrosanabria/Developer/astillero/tests/helpers.py (por crear)
-- /Users/johnbenjamincastrosanabria/Developer/astillero/bin/astillero.py (por crear)
-- /Users/johnbenjamincastrosanabria/Developer/astillero/templates/verify.py (por crear)
-- /Users/johnbenjamincastrosanabria/Developer/astillero/templates/pr_gate.py (por crear)
+- ~/.claude/plans/users-USER-downlo-smooth-church.md
+- ~/Developer/astillero/tests/helpers.py (por crear)
+- ~/Developer/astillero/bin/astillero.py (por crear)
+- ~/Developer/astillero/templates/verify.py (por crear)
+- ~/Developer/astillero/templates/pr_gate.py (por crear)

@@ -50,6 +50,15 @@ class VerifyTests(VerifyCase):
         self.assertEqual(self.verify().returncode, 0)
         self.assertIs(self.evidence("full")["dirty"], True)
 
+    def test_a_commit_during_the_run_does_not_get_the_evidence(self):  # un agente hizo commit mientras verify corría
+        self.set_verify(steps=[{"name": "commit", "mode": "fast", "run": "git commit -q --allow-empty -m moved"}])
+        start = self.head()
+        r = self.verify("--fast")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("HEAD moved", r.stdout + r.stderr)
+        self.assertFalse((self.repo / f".drydock/local/evidence/{self.head()}.fast.json").exists())
+        self.assertEqual(self.read_json(f".drydock/local/evidence/{start}.fast.json")["result"], "fail")
+
     def test_config_errors_exit_2(self):
         self.write_json(".drydock/verify.json", {"steps": OK, "red": "true"})      # red sin src_globs ni test_globs
         self.assertEqual(self.verify().returncode, 2)
@@ -107,6 +116,15 @@ class RedFirstTests(VerifyCase):
     def test_unarmed_mixed_commit_fails(self):
         self.commit("feat(B01/T001): both", {"tests/run.sh": "test -f src/feature.txt\n", "src/feature.txt": "x\n"})
         self.assertEqual(self.verify("--fast").returncode, 1)
+
+    def test_unarmed_commit_with_test_and_non_source_file_fails(self):
+        self.commit("feat(B01/T001): script and its test", {"tests/run.sh": "test -f ops/deploy.sh\n", "ops/deploy.sh": "x\n"})
+        self.assertEqual(self.verify("--fast").returncode, 1)          # ops/ no es src_globs; el test lo arrastra igual
+
+    def test_armed_commit_with_test_and_non_source_file_passes(self):
+        self.commit("test(B01/T001): script exists", {"tests/run.sh": "test -f ops/deploy.sh\n"})
+        self.commit("feat(B01/T001): script", {"tests/run.sh": "test -x ops/deploy.sh || test -f ops/deploy.sh\n", "ops/deploy.sh": "x\n"})
+        self.assertEqual(self.verify("--fast").returncode, 0)
 
     def test_red_test_arms_only_its_task(self):
         self.red_test()

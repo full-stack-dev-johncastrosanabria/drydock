@@ -109,7 +109,9 @@ def red_first(root: Path, config: dict) -> tuple:
         message = git(root, "log", "-1", "--format=%B", sha)
         scope = (SCOPE_RE.match(message) or [None, None])[1]
         touches_test = any(matches(f, config["test_globs"]) for f in files)
-        touches_src = any(matches(f, config["src_globs"]) and not matches(f, config["test_globs"]) for f in files)
+        others = [f for f in files if not matches(f, config["test_globs"])]
+        # a test that ships with any other file vouches for it, so it needs its red commit wherever that file lives
+        touches_src = any(matches(f, config["src_globs"]) for f in others) or (touches_test and bool(others))
         if touches_src:
             trailer = TRAILER_RE.search(message)
             if trailer:
@@ -118,8 +120,8 @@ def red_first(root: Path, config: dict) -> tuple:
                 if scope is None:
                     armed.discard(None)             # without scope, a test arms a single commit
             else:
-                print(f"red-first: {sha[:7]} changes source with no failing test commit before it. "
-                      "Commit the test first, or add a 'TDD-Exempt: <reason>' trailer.")
+                print(f"red-first: {sha[:7]} changes {', '.join(others[:3])} with no failing test commit before it. "
+                      "Commit the test alone first (other files go in their own commit), or add a 'TDD-Exempt: <reason>' trailer.")
                 return 1, exempt
         elif touches_test and is_red(root, sha, config["red"]):
             armed.add(scope)
@@ -132,6 +134,7 @@ def main(argv: Optional[list] = None) -> int:
     mode = "fast" if parser.parse_args(argv).fast else "full"
     root = repo_root()
     config = load_config(root)
+    sha = git(root, "rev-parse", "HEAD")                 # the commit under test; evidence never goes to a later one
     steps, exempt, failed = [], [], None
     for step in config["steps"]:
         if mode == "fast" and step["mode"] == "full":
@@ -145,7 +148,8 @@ def main(argv: Optional[list] = None) -> int:
         code, exempt = red_first(root, config)
         steps.append({"name": "red-first", "exit": code, "seconds": round(time.monotonic() - start, 2)})
         failed = "red-first" if code else None
-    sha = git(root, "rev-parse", "HEAD")
+    if failed is None and git(root, "rev-parse", "HEAD") != sha:
+        failed = "HEAD moved during the run; run verify again"
     evidence = {"sha": sha, "mode": mode, "result": "fail" if failed else "pass",
                 "dirty": bool(git(root, "status", "--porcelain")), "steps": steps,
                 "tdd_exempt": exempt, "finished_at": now()}

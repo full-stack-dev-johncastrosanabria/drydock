@@ -17,6 +17,13 @@ class ValidateTests(BlocksCase):
         self.rejected(plan(block("B01", ["T001", "T002", "T003"]), block("B01", ["T004", "T004", "T005"])),
                       "duplicate block id B01", "duplicate task id T004")
 
+    def test_id_closed_in_an_earlier_slice_rejected(self):              # el id nombra la rama y el PR: no se repite
+        self.write(".drydock/metrics.jsonl", '{"block": "B01", "merged_sha": "abc"}\n')
+        self.rejected(valid_plan(), "B01 was closed in an earlier slice")
+        done = valid_plan()
+        done["blocks"][0]["status"] = "done"                             # el mismo slice, ya cerrado: vale
+        self.assertEqual(self.validate(done).returncode, 0)
+
     def test_all_tasks_assigned(self):
         self.rejected(plan(block("B01", ["T001", "T002", "T099"])), "unassigned tasks: T003, T004, T005", "unknown tasks: T099")
         shutil.copy(FIXTURES / "tasks-b.md", self.repo / "specs/001-skeleton/tasks.md")
@@ -31,6 +38,12 @@ class ValidateTests(BlocksCase):
                    "- [ ] T001 ok\n* [ ] T003 star bullet\n1. [ ] T005 numbered\nT007 [US1] no checkbox\n")
         self.rejected(plan(block("B01", ["T001"])), "tasks.md:2: task id in unsupported format",
                       "tasks.md:3: task id in unsupported format", "tasks.md:4: task id in unsupported format")
+
+    def test_ids_outside_the_phase_sections_are_not_tasks(self):      # la sección de dependencias de Spec Kit
+        self.write("specs/001-skeleton/tasks.md", "## Phase 1: Setup\n- [ ] T001 ok\n\n## Dependencies & Execution Order\n"
+                   "- T001 → T002 → T003\n- T002 tras T001\n")
+        r = self.validate(plan(block("B01", ["T001"])))
+        self.assertEqual(r.returncode, 0, r.stderr)
 
     def test_empty_plan_rejected(self):
         self.write("specs/001-skeleton/tasks.md", "# Tasks\n\nNothing parseable here.\n")
@@ -50,8 +63,23 @@ class ValidateTests(BlocksCase):
         self.set_phase("specs")
         self.assertEqual(self.cli("gate", "pass", "specs").returncode, 1)            # sin rebanada
         self.set_phase("specs", slice="001-skeleton")
-        self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)            # BlocksCase ya escribió tasks.md
+        r = self.cli("gate", "pass", "specs")                                       # BlocksCase ya escribió tasks.md
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("analysis report not found: specs/001-skeleton/analysis.md", r.stderr)
+        self.write("specs/001-skeleton/analysis.md", "No CRITICAL findings.\n")
+        self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)
         self.assertEqual(self.state()["phase"], "blocks")
+
+    def test_gate_pass_specs_requires_a_decision_for_each_high_finding(self):
+        self.set_phase("specs", slice="001-skeleton")
+        report = "| ID | Category | Severity | Summary |\n|---|---|---|---|\n| F1 | Coverage | HIGH | x |\n| F2 | Style | LOW | y |\n"
+        self.write("specs/001-skeleton/analysis.md", report)
+        r = self.cli("gate", "pass", "specs")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("F1 has no decision", r.stderr)
+        self.write("specs/001-skeleton/analysis.md",
+                   "| ID | Severity | Decision | Resolution |\n|----|----|----|----|\n| F1 | HIGH | a | plan aligned |\n\n" + report)
+        self.assertEqual(self.cli("gate", "pass", "specs").returncode, 0)
 
     def test_score_range(self):
         bad = valid_plan()
@@ -95,3 +123,19 @@ class ValidateTests(BlocksCase):
         self.write_json(".drydock/blocks.json", valid_plan())
         self.assertEqual(self.cli("gate", "pass", "blocks").returncode, 0)
         self.assertEqual(self.state()["phase"], "build")
+
+    def test_block_entries_must_be_objects(self):
+        r = self.validate(plan("B01"))
+        self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)
+        self.set_phase("build", slice="001-skeleton")
+        for command in ("status", "render-state"):
+            r = self.cli(command)
+            self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)
+
+    def test_wrong_json_types_are_errors_not_tracebacks(self):
+        for bad in (plan(block("B01", [{"id": "T001", "score": 3}])), plan({**block("B01", []), "tasks": ["T001"]})):
+            r = self.validate(bad)
+            self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)
+        self.write_json(".drydock/routing.json", [])
+        r = self.validate(valid_plan())
+        self.assertEqual((r.returncode, "Traceback" in r.stderr), (1, False), r.stderr)

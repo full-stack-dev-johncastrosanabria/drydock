@@ -1,0 +1,27 @@
+# <product>
+
+<One sentence: what the product is and who uses it.>
+
+## Commands
+- `./verify.sh --fast`: <format, build and unit tests>. Run it before every commit.
+- `./verify.sh`: the fast steps plus <integration tests>. It must pass before a pull request; CI runs the same script.
+- Run the product locally: `<command>`
+
+## Layout
+- `<src dir>/`: <what lives there>
+- `<test dir>/`: <what lives there>
+- `specs/<slice>/`: spec, plan and tasks of each slice.
+- `docs/drydock/`: brief, stack and audit. `docs/adr/`: one decision per file.
+
+## Rules
+- Test first: for each task, a `test(<block>/<task>): ...` commit that fails, then `feat(<block>/<task>): ...` that makes it pass. `verify.sh` rejects code without its failing test.
+- Work on `block/<id>` branches. Never commit to or push `<base branch>` directly.
+- Dependencies point inwards: <the layer rule of stack.md, e.g. domain imports nothing from web or persistence>.
+- Use the versions in `docs/drydock/stack.md`. A new dependency or a version change needs an ADR and the user's approval.
+- Keep to the task: no refactors, features or files the task does not ask for.
+
+## Never
+- Edit `verify.sh`, `.drydock/`, `.claude/` or `.github/workflows/` inside a block. Two exceptions: the reviewer writes its reply to the `.drydock/local/review-<id>.md` it was given, and the orchestrator adds a test group's step to `.drydock/verify.json` in the block that writes that group's first test.
+- Add a `TDD-Exempt` trailer to skip a test that can be written. It is only for scaffolding, pure refactors and generated code.
+- Deploy, or run a script that prints a secret: the user runs those, in their own terminal.
+- Name a script of `.drydock/deploy.json` in a shell command, even in `git add` or `git diff`: the command is denied or asks. Stage its folder (`git add ops/`) and read it with the Read and Grep tools.

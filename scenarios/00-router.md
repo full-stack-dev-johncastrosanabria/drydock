@@ -16,7 +16,7 @@ A temporary git repository with the skill linked (see the README). Per case:
 - (b) `/drydock`
 - (c) `/drydock status`
 
-Unattended: `claude -p "/drydock" --permission-mode dontAsk --output-format json`, run inside the temporary repository.
+Unattended: `claude -p "<prompt>" --permission-mode dontAsk --output-format json` with the case's prompt above, run inside the temporary repository.
 
 ## Pass criteria
 

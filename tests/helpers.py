@@ -118,3 +118,24 @@ class BlocksCase(RepoCase):
 
     def block_of(self, block_id):
         return next(b for b in self.read_json(".drydock/blocks.json")["blocks"] if b["id"] == block_id)
+
+
+class FakeGh:
+    def __init__(self, case, pr, checks="pass"):
+        self.dir = case.tmp / "gh"
+        self.dir.mkdir()
+        (case.tmp / "bin").mkdir()
+        shutil.copy(ROOT / "tests" / "fake_gh.py", case.tmp / "bin" / "gh")
+        os.chmod(case.tmp / "bin" / "gh", 0o755)
+        self.env = {"PATH": f"{case.tmp / 'bin'}{os.pathsep}{os.environ['PATH']}", "FAKE_GH_DIR": str(self.dir)}
+        self.set(pr=pr, checks=checks)
+
+    def set(self, pr=None, checks=None):
+        if pr is not None:
+            (self.dir / "pr.json").write_text(json.dumps(pr))
+        if checks is not None:
+            (self.dir / "checks").write_text(checks)
+
+    def calls(self):
+        log = self.dir / "calls.log"
+        return log.read_text().splitlines() if log.exists() else []

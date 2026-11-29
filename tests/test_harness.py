@@ -21,6 +21,28 @@ class HarnessTests(RepoCase):
         self.assertEqual(self.read_json(".claude/settings.json"), self.template("settings.json"))
         self.assertIn(".drydock/local/", (self.repo / ".gitignore").read_text().splitlines())
 
+    def test_install_keeps_its_scripts_out_of_a_stack_bin_ignore(self):   # el .gitignore de .NET ignora bin/
+        self.write(".gitignore", "bin/\n")
+        self.assertEqual(self.install().returncode, 0)
+        self.assertEqual(run(["git", "check-ignore", "-q", ".drydock/bin/verify.py"], self.repo).returncode, 1)
+        before = (self.repo / ".gitignore").read_text()
+        self.install("--force")
+        self.assertEqual((self.repo / ".gitignore").read_text(), before)
+
+    def test_install_guards_the_scripts_deploy_json_names(self):     # provision.sh desplegó antes del gate del usuario
+        self.write_json(".drydock/deploy.json", {"deploy": "./ops/deploy.sh --prod", "smoke": "./ops/smoke.sh",
+                                                 "ask": ["ops/rollback.sh"], "deny": ["./ops/provision.sh"]})
+        self.assertEqual(self.install().returncode, 0)
+        permissions = self.read_json(".claude/settings.json")["permissions"]
+        for rule in ("Bash(*ops/deploy.sh*)", "Bash(*ops/rollback.sh*)"):
+            self.assertIn(rule, permissions["ask"])
+        self.assertIn("Bash(*ops/provision.sh*)", permissions["deny"])
+        self.assertFalse(any("smoke" in rule for rule in permissions["ask"] + permissions["deny"]))
+        self.write_json(".drydock/deploy.json", {"deploy": "./ops/deploy.sh", "smoke": "x", "deny": "ops/provision.sh"})
+        r = self.install()
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("deny", r.stderr)
+
     def test_install_idempotent(self):
         self.install()
         before = self.snapshot()
@@ -59,6 +81,26 @@ class HarnessTests(RepoCase):
         r = self.cli("harness", "install", "--stack", "cobol")
         self.assertEqual(r.returncode, 1)
         self.assertIn("dotnet", r.stderr)
+
+    def test_generic_stack_installs_a_harness_to_fill_in(self):
+        r = self.cli("harness", "install", "--stack", "generic")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertTrue(self.read_json(".drydock/verify.json")["steps"])
+        workflow = (self.repo / ".github/workflows/verify.yml").read_text()
+        self.assertIn("./verify.sh", workflow)
+        self.assertNotIn("dotnet", workflow)
+
+    def test_doctor_checks_agent_instruction_files(self):
+        self.install()
+        self.write("AGENTS.md", "rule\n" * 61)
+        self.write("CLAUDE.md", "# Claude\n@AGENTS.md\n")
+        r = self.cli("doctor")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("AGENTS.md has 61 lines (limit 60)", r.stdout + r.stderr)
+        self.assertIn("CLAUDE.md does not start with @AGENTS.md", r.stdout + r.stderr)
+        self.write("AGENTS.md", "rule\n" * 60)
+        self.write("CLAUDE.md", "@AGENTS.md\n")
+        self.assertEqual(self.cli("doctor").returncode, 0)
 
     def test_doctor_ok(self):
         self.install()
@@ -113,6 +155,7 @@ class HarnessTests(RepoCase):
         self.assertEqual(self.cli("gate", "pass", "prepare").returncode, 1)
         self.assertEqual(self.state()["phase"], "prepare")
         self.install()
+        self.cli("agents", "render")
         self.assertEqual(self.cli("gate", "pass", "prepare").returncode, 0)
         self.assertEqual(self.state()["phase"], "specs")
 

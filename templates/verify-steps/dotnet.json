@@ -1,12 +1,13 @@
 {
   "base_branch": "main",
-  "src_globs": ["*.cs"],
+  "src_globs": ["*.cs", "*.cshtml", "*.razor"],
   "test_globs": ["tests/*", "*Tests/*"],
-  "red": "dotnet test --filter Category!=Integration",
+  "red": "dotnet test",
   "steps": [
-    {"name": "format", "mode": "fast", "run": "dotnet format --verify-no-changes"},
-    {"name": "build", "mode": "fast", "run": "dotnet build -warnaserror"},
-    {"name": "unit", "mode": "fast", "run": "dotnet test --no-build --filter Category!=Integration"},
-    {"name": "integration", "mode": "full", "run": "dotnet test --no-build --filter Category=Integration"}
+    {"name": "restore", "mode": "fast", "run": "dotnet restore --locked-mode"},
+    {"name": "format", "mode": "fast", "run": "dotnet format --verify-no-changes --no-restore --exclude .drydock"},
+    {"name": "build", "mode": "fast", "run": "dotnet build --no-restore -warnaserror"},
+    {"name": "unit", "mode": "fast", "run": "dotnet test --no-build --filter-not-trait \"Category=Integration\""},
+    {"name": "integration", "mode": "full", "run": "dotnet test --no-build --filter-trait \"Category=Integration\""}
   ]
 }
