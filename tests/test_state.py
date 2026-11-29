@@ -14,6 +14,13 @@ class StateTests(RepoCase):
         self.assertEqual(self.read_json(".drydock/routing.json"), json.loads((TEMPLATES / "routing.json").read_text()))
         self.assertIn("- Phase: requirements", (self.repo / "PROJECT_STATE.md").read_text())
 
+    def test_init_ignores_known_tool_folders(self):                    # p. ej. Serena crea .serena/ al abrir una sesión
+        self.write(".gitignore", "bin/\n")
+        self.assertEqual(self.cli("init").returncode, 0)
+        lines = (self.repo / ".gitignore").read_text().splitlines()
+        for entry in ("bin/", ".serena/", ".idea/", ".DS_Store", ".claude/settings.local.json"):
+            self.assertIn(entry, lines)
+
     def test_init_twice_fails(self):
         self.cli("init")
         before = self.snapshot()
