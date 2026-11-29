@@ -35,6 +35,15 @@ class ReviewTests(BlocksCase):
         self.assertEqual((self.repo / f".drydock/local/reviews/B01-{self.head()}.md").read_text(), text)
         self.assertEqual(self.record("verdict: approve\n", sha=self.head()[:12]).returncode, 0)      # prefijo de 7 o más
 
+    def test_records_the_file_the_reviewer_wrote(self):               # la sesión nunca vuelve a teclear el veredicto
+        self.write_evidence(mode="fast")
+        text = "verdict: changes\n\n- src/x.txt:1 «sin validar»\n"
+        (self.repo / ".drydock/local").mkdir(parents=True, exist_ok=True)
+        (self.repo / ".drydock/local/review-B01.md").write_text(text)
+        r = self.cli("review", "record", "B01", "--sha", self.head(), "--file", ".drydock/local/review-B01.md")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual((self.repo / f".drydock/local/reviews/B01-{self.head()}.md").read_text(), text)
+
     def test_rejects_missing_verdict_line(self):
         self.write_evidence(mode="fast")
         for text in ("looks good\n", "verdict: maybe\n", ""):
