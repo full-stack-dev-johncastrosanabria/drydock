@@ -21,6 +21,14 @@ class HarnessTests(RepoCase):
         self.assertEqual(self.read_json(".claude/settings.json"), self.template("settings.json"))
         self.assertIn(".drydock/local/", (self.repo / ".gitignore").read_text().splitlines())
 
+    def test_install_keeps_its_scripts_out_of_a_stack_bin_ignore(self):   # el .gitignore de .NET ignora bin/
+        self.write(".gitignore", "bin/\n")
+        self.assertEqual(self.install().returncode, 0)
+        self.assertEqual(run(["git", "check-ignore", "-q", ".drydock/bin/verify.py"], self.repo).returncode, 1)
+        before = (self.repo / ".gitignore").read_text()
+        self.install("--force")
+        self.assertEqual((self.repo / ".gitignore").read_text(), before)
+
     def test_install_idempotent(self):
         self.install()
         before = self.snapshot()
