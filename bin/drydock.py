@@ -133,7 +133,12 @@ def ensure_gitignore(root: Path) -> None:
     path = root / ".gitignore"
     text = path.read_text() if path.exists() else ""
     if ".drydock/local/" not in text.splitlines():
-        path.write_text(text + ("" if not text or text.endswith("\n") else "\n") + ".drydock/local/\n")
+        text += ("" if not text or text.endswith("\n") else "\n") + ".drydock/local/\n"
+        path.write_text(text)
+    # a stack's "bin/" ignore also hides the harness scripts; the negation only works after it, so it goes last
+    if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", ".drydock/bin/verify.py"],
+                      capture_output=True).returncode == 0:
+        path.write_text(text + ("" if text.endswith("\n") else "\n") + "!.drydock/bin/\n")
 
 
 def load_json(path: Path, default):
