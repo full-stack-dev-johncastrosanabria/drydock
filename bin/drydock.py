@@ -803,7 +803,16 @@ def build_gate_errors(root: Path) -> list:
     if state["current_block"]:
         return ["block %s is still in progress" % state["current_block"]]
     return ["block %s is %s" % (b.get("id"), b.get("status", "pending"))
-            for b in plan_data["blocks"] if b.get("status") != "done"] or deploy_errors(root)
+            for b in plan_data["blocks"] if b.get("status") != "done"] or deploy_errors(root) or quickstart_errors(root)
+
+
+def quickstart_errors(root: Path) -> list:
+    # the deploy proves the release starts; only the record shows that someone walked the slice's quickstart on it
+    slice_id = load_state(root)["slice"]
+    run_file = "docs/drydock/quickstart-run-%s.md" % slice_id
+    if (root / "specs" / slice_id / "quickstart.md").is_file() and not (root / run_file).is_file():
+        return ["no quickstart run record: write %s (each step: who ran it, when, result)" % run_file]
+    return []
 
 
 def deploy_errors(root: Path) -> list:
