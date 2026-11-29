@@ -24,3 +24,4 @@
 - Edit `verify.sh`, `.drydock/`, `.claude/` or `.github/workflows/` inside a block. Two exceptions: the reviewer writes its reply to the `.drydock/local/review-<id>.md` it was given, and the orchestrator adds a test group's step to `.drydock/verify.json` in the block that writes that group's first test.
 - Add a `TDD-Exempt` trailer to skip a test that can be written. It is only for scaffolding, pure refactors and generated code.
 - Deploy, or run a script that prints a secret: the user runs those, in their own terminal.
+- Name a script of `.drydock/deploy.json` in a shell command, even in `git add` or `git diff`: the command is denied or asks. Stage its folder (`git add ops/`) and read it with the Read and Grep tools.
