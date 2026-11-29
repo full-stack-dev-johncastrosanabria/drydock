@@ -12,6 +12,8 @@ How this work runs:
 
 Each one let a wrong state pass with no error.
 
+Status 2026-11-28: done with a red test each: C1, C2, C3, C4, C6, C8, C9, C10, C11 (and P9). C5 already held. C7 is not a bug: `block start` prints that it carries the unpushed base commits on purpose; what the reviewer lacked is the note in the PR body, so it moves to P6.
+
 | id | target | change | rows |
 |---|---|---|---|
 | C1 | `drydock.py` `pr_json`, `merged_oid` | Look a PR up by the number recorded when the PR is created, not by branch name. Today `gh pr view block/B01` returns slice 001's merged PR #1. | L173 |
@@ -37,7 +39,7 @@ Each one let a wrong state pass with no error.
 | P3 | `block close` | Count findings from the review file plus the bots' actionable comments (`pulls/N/comments`), not from `--findings`. | L113, L144, L179 |
 | P4 | new `block abandon <id>` | Back to the base, block to `pending`, `current_block` null, branch deleted, a line in `metrics.jsonl`. | L119 |
 | P5 | `block_step` | While a task has no `feat(<block>/<task>)` commit or `TDD-Exempt`, the next step names it. | L121 |
-| P6 | `block pr-body` | The first block of a slice says in one line that it carries the `blocks.json` rewrite. | L175 |
+| P6 | `block pr-body` | List the base commits the block carries (phase commits not yet on `origin/<base>`, and the `blocks.json` rewrite in a slice's first block), so no reviewer asks what they are. Takes C7. | L92, L175 |
 | P7 | `gate pass architecture`, phase 4 | Render the agents at `gate pass architecture` and say to open a new session there; move `specify init` to phase 4. Then check whether phase 4's "open a new session" note is still needed. | L68, L80, L82 |
 | P8 | new doc `docs/drydock/pending.md` | Deferred items live in the repository, committed with the block's close state. Phase 8 reads it after the report (not before: step 2 gives the reviewer nothing else). Replaces `mem:pendientes-*`. | L154, L180 |
 | P9 | phase 6, `blocks.json` example | Block ids are unique per project: continue the numbering. Goes with C1. Replaces `mem:ids-bloques-sin-repetir`. | L173 |
