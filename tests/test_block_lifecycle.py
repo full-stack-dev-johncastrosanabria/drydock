@@ -60,6 +60,22 @@ class BlockLifecycleTests(BlocksCase):
         self.assertEqual(self.git("rev-parse", "main"), pushed)
         self.assertEqual(self.git("rev-parse", "--abbrev-ref", "HEAD"), "block/B01")
 
+    def test_pr_body_lists_the_base_commits_the_block_carries(self):  # un revisor no debe preguntar qué hacen ahí
+        remote = self.tmp / "remote.git"
+        run(["git", "init", "-q", "--bare", "-b", "main", remote], self.tmp)
+        self.git("remote", "add", "origin", str(remote))
+        self.git("push", "-q", "-u", "origin", "main")
+        carried = self.commit("docs(001-skeleton): spec, plan and tasks")
+        self.cli("block", "start", "B01")
+        self.commit("feat(B01/T001): x", {"src/x.txt": "x\n"})
+        self.write_evidence()
+        self.write_review("B01")
+        r = self.cli("block", "pr-body", "B01")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("### Carried from the base", r.stdout)
+        self.assertIn("%s docs(001-skeleton): spec, plan and tasks" % carried[:7], r.stdout)
+        self.assertNotIn("feat(B01/T001)", r.stdout.split("### Carried from the base")[1])
+
     def test_block_close_marks_done_and_appends_metrics(self):
         self.cli("block", "start", "B01")
         self.commit("feat(B01/T001): x", {"src/x.txt": "x\n"})
