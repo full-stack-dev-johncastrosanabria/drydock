@@ -17,6 +17,13 @@ class ValidateTests(BlocksCase):
         self.rejected(plan(block("B01", ["T001", "T002", "T003"]), block("B01", ["T004", "T004", "T005"])),
                       "duplicate block id B01", "duplicate task id T004")
 
+    def test_id_closed_in_an_earlier_slice_rejected(self):              # el id nombra la rama y el PR: no se repite
+        self.write(".drydock/metrics.jsonl", '{"block": "B01", "merged_sha": "abc"}\n')
+        self.rejected(valid_plan(), "B01 was closed in an earlier slice")
+        done = valid_plan()
+        done["blocks"][0]["status"] = "done"                             # el mismo slice, ya cerrado: vale
+        self.assertEqual(self.validate(done).returncode, 0)
+
     def test_all_tasks_assigned(self):
         self.rejected(plan(block("B01", ["T001", "T002", "T099"])), "unassigned tasks: T003, T004, T005", "unknown tasks: T099")
         shutil.copy(FIXTURES / "tasks-b.md", self.repo / "specs/001-skeleton/tasks.md")
