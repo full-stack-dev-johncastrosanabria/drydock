@@ -982,6 +982,8 @@ def cmd_doc_new(root: Path, args) -> None:
         rel, text = "docs/adr/%s-%s.md" % (number, args.slug), text.replace("<NNNN>", number)
     elif args.slug:
         raise CliError(1, "only adr takes a slug")
+    if args.kind == "final-review" and load_state(root).get("slice"):   # later documents cite each slice's review
+        rel = "docs/drydock/final-review-%s.md" % load_state(root)["slice"]
     if (root / rel).exists():
         raise CliError(1, "%s already exists" % rel)
     (root / rel).parent.mkdir(parents=True, exist_ok=True)
