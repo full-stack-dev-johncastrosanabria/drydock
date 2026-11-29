@@ -730,6 +730,35 @@ def merged_oid(root: Path, ref: str) -> str:
     return pr["mergeCommit"]["oid"]
 
 
+def block_abandon(root: Path, args) -> None:
+    """Drops the block's branch and puts the block back to pending; the base keeps nothing of it."""
+    state = load_state(root)
+    if state["current_block"] != args.id:
+        raise CliError(1, "block %s is not in progress" % args.id)
+    base = base_branch(root)
+    branch = "block/%s" % args.id
+    plan_data = load_blocks(root)
+    find_block(plan_data, args.id)["status"] = "pending"
+    state["current_block"] = None
+    _, start = start_commit(root, args.id)
+    # block start commits the base's pending state and docs; they go back to the base as pending changes
+    # shortcut: a deletion the start commit swept is not restored; restore it by hand if one ever matters
+    swept = git(root, "show", "--name-only", "--diff-filter=d", "--format=", start).splitlines() if start else []
+    git(root, "switch", "-q", "--discard-changes", base)
+    if swept:
+        git(root, "checkout", start, "--", *swept)
+        git(root, "reset", "-q", "--", *swept)
+    git(root, "branch", "-D", branch)
+    write_json(root / ".drydock" / "blocks.json", plan_data)
+    with (root / ".drydock" / "metrics.jsonl").open("a") as handle:   # "abandoned", not "block": the id is still free
+        handle.write(json.dumps({"abandoned": args.id, "reason": args.reason, "at": now_utc()}) + "\n")
+    save_state(root, state)
+    print("abandoned %s; back on %s" % (args.id, base))
+    if resolves_ref(root, "refs/remotes/origin/%s" % branch):
+        print("origin still has %s: close its PR and delete the branch (git push origin --delete %s) before "
+              "starting the block again" % (branch, branch))
+
+
 def block_close(root: Path, args) -> None:
     state = load_state(root)
     if state["current_block"] != args.id:
@@ -1094,6 +1123,8 @@ def cmd_block(root: Path, args) -> None:
         block_merge(root, args)
     elif args.sub == "pr-body":
         sys.stdout.write(pr_body(root, args.id))
+    elif args.sub == "abandon":
+        block_abandon(root, args)
     else:
         block_close(root, args)
 
@@ -1167,6 +1198,10 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("id")
     p.add_argument("--attempts", type=int, default=1)
     p.add_argument("--findings", type=int, default=0)
+    p.set_defaults(fn=cmd_block)
+    p = block_parser.add_parser("abandon")
+    p.add_argument("id")
+    p.add_argument("--reason", required=True)
     p.set_defaults(fn=cmd_block)
     p = block_parser.add_parser("close")
     p.add_argument("id")

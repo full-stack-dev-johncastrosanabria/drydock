@@ -99,7 +99,7 @@ class BlockLifecycleTests(BlocksCase):
         line = json.loads((self.repo / ".drydock/metrics.jsonl").read_text().splitlines()[-1])
         self.assertEqual((line["abandoned"], line["reason"]), ("B01", "task text was wrong"))
         self.assertEqual(self.cli("block", "start", "B01").returncode, 0)   # el id no cuenta como cerrado
-        self.assertEqual(self.cli("block", "abandon", "B02").returncode, 1)
+        self.assertEqual(self.cli("block", "abandon", "B02", "--reason", "x").returncode, 1)
 
     def test_block_close_marks_done_and_appends_metrics(self):
         self.cli("block", "start", "B01")
