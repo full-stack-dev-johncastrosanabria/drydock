@@ -18,7 +18,7 @@ Each one let a wrong state pass with no error.
 | C2 | `drydock.py` `checks_error`, `block merge` | Refuse while the PR has unresolved review threads. A NEUTRAL bot check with an «Important» inline comment let B15's T1 auto-merge go ahead. | L175 |
 | C3 | `verify.py` red-first | A commit that changes a test file and any non-test file needs a red test commit before it, whatever the folder. `ops/` changes with their test passed in B10 because `src_globs` is only `src/*.cs`. Covers L178's `src_globs` line. | L138, L178 |
 | C4 | `verify.py` evidence | Evidence recorded from a dirty tree does not count as green for that sha. | L141 |
-| C5 | `drydock.py` `review record`, `block merge` | Two verdicts on one sha: the last recorded one is the one `block merge` reads. Check the code and pin it with a test. | L103, L109 |
+| C5 | `drydock.py` `review record`, `block merge` | Already true: `review record` writes one file per block and sha and overwrites it, so the last verdict is the one read. No change. | L103, L109 |
 | C6 | `drydock.py` `gate pass specs` | Fail while `analysis.md` has a CRITICAL or HIGH finding without a decision. Needs a decision format the CLI can read. Today the gate checks only that the file exists. | L85 |
 | C7 | `drydock.py` `block start` | Refuse while the base is ahead of `origin/<base>`. B01's PR carried seven unpushed phase commits. | L92 |
 | C8 | `drydock.py` `block close` | When local base is behind `origin/<base>`, say "local <base> is behind; pull first", not "block is not in progress". | L114 |
@@ -126,5 +126,5 @@ Product only, no skill change: `b12-ca-cert-test-rojo`, `b12-t017-rollback-texto
 ## Publication blockers (separate from this list)
 
 - No `LICENSE`.
-- Personal data in tracked files: `docs/superpowers/plans/2026-11-15-review-checkpoint.json`, `docs/superpowers/plans/2026-11-15-review-executor.md`, `tests/fixtures/gh/merge.stderr`. `LEARNINGS.md` names local paths and the pilot's private IPs.
-- `task/T6B` is local only.
+- Personal data, 2026-11-28: the local commits of `task/T6B` and `fix/pilot-h6` were rewritten (origin/task/T6B..), so `LEARNINGS.md` no longer names the users' time zone, the VPN product or the VM's address, and the gh fixture says `OWNER`. The two 2026-11-15 plans had the home path and were already public on main, T6A and T6B; a new commit removes it from the current files, and the old commits keep it. The commit author email stays as it is (user's decision).
+- `origin/task/T6B` stops at 21c5623; the 136 commits after it are local only.
