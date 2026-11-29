@@ -22,9 +22,9 @@ Dispatch with the Agent tool and a generated agent as `subagent_type`:
 Never pass `model` or `effort` in the dispatch: a dispatch parameter overrides the agent's frontmatter and breaks the routing in `routing.json`.
 
 - The implementer receives: the block id, its tasks with their text, and the paths of the spec, the plan and the constitution.
-- The reviewer receives: the block id, the acceptance criteria, the constitution path and `git diff <base>...HEAD`. Nothing else.
+- The reviewer receives: the block id, the acceptance criteria, the constitution path, `git diff <base>...HEAD`, the path to write its reply to (`.drydock/local/review-<id>.md`) and, for a script block, the failure cases to run. Nothing else.
 - The auditor receives: the paths of the brief and the stack, and today's date. Nothing else.
-- The final reviewer receives: the commit under review, the paths of the brief, the stack, the constitution and `specs/`, and today's date. Nothing else.
+- The final reviewer receives: the commit under review, the paths of the brief, the stack, the constitution and `specs/`, and today's date. Nothing else. To check a proposed `accepted` in phase 8, a new dispatch receives only the finding, the reason and the repository path.
 
 To send something back to an agent that already answered (a finding without a source, a review whose first line is not a verdict), continue that agent with SendMessage and its id; a new dispatch starts without what it read.
 
