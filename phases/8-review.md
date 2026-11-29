@@ -12,7 +12,7 @@ Have a reviewer with a clean context examine the whole product, let the user dec
 1. From the base branch, level with `origin`: `git switch -c chore/close`. Everything this phase writes goes on that branch.
 2. Dispatch the final reviewer with the base branch's commit, the paths of the brief, the stack, the constitution and the `specs/` folder, and today's date. Nothing else: not your view of the product, not the history of the blocks. You do not review in its place.
 3. `drydock.py clean-clone`: verify on what git has, without this machine's files. Then start the product from a fresh `git clone` of this repository in a temporary directory, with the command `AGENTS.md` gives, and note what happened. Reasoning about a fresh start is not a fresh start.
-4. `drydock.py doc new final-review` and fill `docs/drydock/final-review.md`:
+4. `drydock.py doc new final-review` and fill the file it prints, `docs/drydock/final-review-<slice>.md`. Earlier slices' reviews keep their names, because other documents cite them:
    - Traceability: one row per requirement of every spec, with its test or **none**. A requirement without a test is also a finding.
    - Findings: in the reviewer's words and order, with its severity (blocker, major, minor) and `file:line`. A finding without evidence goes back to the reviewer.
    - Deletion list, clean clone, and whether the reviewed commit is the deployed one.
@@ -22,7 +22,7 @@ Have a reviewer with a clean context examine the whole product, let the user dec
 7. If none is `fix` and no blocker is `open`: write the Retro with the user, commit (`docs: final review`), and `drydock.py gate pass review`. It checks the deploy evidence of the base branch's head and the clean clone. Commit the closed state and open the pull request; the user merges it. It is not deployed again: it changes only documents and state.
 
 ## Outputs
-`docs/drydock/final-review.md` and the closed state, merged through a pull request from `chore/close`. Or a correction slice.
+`docs/drydock/final-review-<slice>.md` and the closed state, merged through a pull request from `chore/close`. Or a correction slice.
 
 ## Gate
 No blocker has Decision `open`, no finding is `fix`, the user approves closing. Then `drydock.py gate pass review`, which refuses without a passing deploy for the base branch's head or when verify fails in a clean clone.
