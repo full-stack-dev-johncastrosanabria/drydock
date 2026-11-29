@@ -666,16 +666,14 @@ def block_merge(root: Path, args) -> None:
     if full.get("tdd_exempt"):
         raise CliError(1, "block has TDD exemptions; the user merges this one")
     base = base_branch(root)
-    # el PR se compara con origin/<base>; -z y --no-renames: ni comillas de git ni renombrados ocultan una ruta
-    diff_base = "origin/%s" % base if resolves_ref(root, "refs/remotes/origin/%s" % base) else base
+    diff_base, start = start_commit(root, block_id)
+    # -z y --no-renames: ni comillas de git ni renombrados ocultan una ruta
     changed = git(root, "diff", "--name-only", "--no-renames", "-z", "%s...HEAD" % diff_base).split("\0")
     touched = [p for p in changed if p != ".specify/feature.json" and p.startswith(HARNESS_PATHS)]
     if touched:
         raise CliError(1, "block changes the harness (%s); the user merges this one" % ", ".join(touched))
     # el nivel se aprobó con el plan: tras el commit de inicio, el bloque no puede tocar blocks.json (ni bajarse a T1)
-    starts = git(root, "log", "--format=%H", "-F", "--grep=chore(drydock): start %s" % block_id,
-                 "%s..HEAD" % diff_base).split()
-    if not starts or subprocess.run(["git", "-C", str(root), "diff", "--quiet", starts[-1], "HEAD", "--",
+    if not start or subprocess.run(["git", "-C", str(root), "diff", "--quiet", start, "HEAD", "--",
                                      ".drydock/blocks.json"], capture_output=True).returncode != 0:
         raise CliError(1, "block changes its own plan (.drydock/blocks.json); the user merges this one")
     if review_verdict(root, block_id, head) != "approve":
@@ -748,6 +746,15 @@ def review_record(root: Path, args) -> None:
     print("recorded %s for %s at %s" % (text.splitlines()[0], args.id, head[:7]))
 
 
+def start_commit(root: Path, block_id: str) -> tuple:
+    """(what the PR is compared with, the block's start commit or None)."""
+    base = base_branch(root)
+    diff_base = "origin/%s" % base if resolves_ref(root, "refs/remotes/origin/%s" % base) else base
+    starts = git(root, "log", "--format=%H", "-F", "--grep=chore(drydock): start %s" % block_id,
+                 "%s..HEAD" % diff_base).split()
+    return diff_base, (starts[-1] if starts else None)
+
+
 def pr_body(root: Path, block_id: str) -> str:
     if load_state(root)["current_block"] != block_id:
         raise CliError(1, "block %s is not in progress" % block_id)
@@ -770,6 +777,13 @@ def pr_body(root: Path, block_id: str) -> str:
     lines = ["## %s: %s" % (block_id, entry.get("title", "")), "", "Tier: %s · Commit: %s" % (entry.get("tier"), head[:7]),
              "", "### Tasks"]
     lines += ["- %s %s" % (t.get("id"), texts.get(t.get("id"), "")) for t in entry.get("tasks") or []]
+    diff_base, start = start_commit(root, block_id)
+    carried = git(root, "log", "--reverse", "--format=%h %s", "%s..%s^" % (diff_base, start)).splitlines() if start else []
+    if carried:                                          # phase commits that were never pushed travel in the block's PR
+        lines += ["", "### Carried from the base",
+                  "These commits were on local %s, not on origin, when the block started. They are not the block's work:"
+                  % base_branch(root)]
+        lines += ["- %s" % c for c in carried]
     lines += ["", "### Review", review, "", "### Verify", "| Step | Exit | Seconds |", "|---|---|---|"]
     lines += ["| %s | %s | %s |" % (s.get("name"), s.get("exit"), s.get("seconds")) for s in full.get("steps") or []]
     exempt = full.get("tdd_exempt") or []
