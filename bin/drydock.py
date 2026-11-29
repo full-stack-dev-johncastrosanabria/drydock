@@ -356,6 +356,17 @@ def _validate_blocks(root: Path) -> list:
             if task_id in task_ids:
                 errors.append("duplicate task id %s" % task_id)
             task_ids.append(task_id)
+    closed = set()
+    metrics = root / ".drydock" / "metrics.jsonl"
+    for line in (metrics.read_text().splitlines() if metrics.is_file() else []):
+        try:
+            closed.add(json.loads(line).get("block"))
+        except (ValueError, AttributeError):
+            pass
+    for entry in blocks:                                 # the id names a branch and a PR; gh finds PRs by branch name
+        if entry.get("id") in closed and entry.get("status") != "done":
+            errors.append("block id %s was closed in an earlier slice (metrics.jsonl); continue the numbering"
+                          % entry.get("id"))
     unknown = sorted({t for t in task_ids if t not in file_tasks})
     unassigned = sorted(t for t in file_tasks if t not in task_ids)
     if unassigned:
