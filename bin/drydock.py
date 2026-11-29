@@ -568,6 +568,28 @@ def checks_error(root: Path, number: int) -> Optional[str]:
     return None
 
 
+THREADS_QUERY = ("query($owner:String!,$name:String!,$number:Int!){repository(owner:$owner,name:$name){pullRequest(number:$number)"
+                 "{reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}")
+
+
+def threads_error(root: Path, number: int) -> Optional[str]:
+    # a bot's inline comment can come with a NEUTRAL check, so green checks do not mean nothing was raised
+    r = gh(root, "api", "graphql", "-F", "owner={owner}", "-F", "name={repo}", "-F", "number=%s" % number,
+           "-f", "query=" + THREADS_QUERY)
+    try:
+        threads = json.loads(r.stdout)["data"]["repository"]["pullRequest"]["reviewThreads"]
+        open_count = sum(1 for t in threads["nodes"] if not t["isResolved"])
+        more = threads["pageInfo"]["hasNextPage"]
+    except (ValueError, KeyError, TypeError):
+        return "cannot read the PR's review threads; not merging"
+    if more:
+        return "more than 100 review threads; the user merges this one"
+    if open_count:
+        return ("%d unresolved review thread%s on PR #%s; answer and resolve each one, then run block merge again"
+                % (open_count, "" if open_count == 1 else "s", number))
+    return None
+
+
 def pr_json(root: Path, ref: str, fields: str) -> dict:
     r = gh(root, "pr", "view", ref, "--json", fields)
     try:
@@ -613,7 +635,7 @@ def block_merge(root: Path, args) -> None:
         raise CliError(1, "PR head %s is not local HEAD %s (push first)" % (str(pr.get("headRefOid"))[:7], head[:7]))
     if pr.get("baseRefName") != base:
         raise CliError(1, "PR targets %s, not %s" % (pr.get("baseRefName"), base))
-    error = checks_error(root, pr.get("number"))
+    error = checks_error(root, pr.get("number")) or threads_error(root, pr.get("number"))
     if error:
         raise CliError(1, error)
     r = gh(root, "pr", "merge", str(pr.get("number")), "--squash", "--delete-branch", "--match-head-commit", head)
