@@ -687,7 +687,10 @@ def merged_oid(root: Path, ref: str) -> str:
 def block_close(root: Path, args) -> None:
     state = load_state(root)
     if state["current_block"] != args.id:
-        raise CliError(1, "block %s is not in progress" % args.id)
+        base = base_branch(root)
+        hint = ("; if its PR was just merged, local %s may be behind: git pull --ff-only origin %s, then close again"
+                % (base, base) if git(root, "rev-parse", "--abbrev-ref", "HEAD") == base else "")
+        raise CliError(1, "block %s is not in progress%s" % (args.id, hint))
     if has_origin(root) and args.merged_sha:
         raise CliError(1, "--merged-sha is only for repositories without an origin remote")
     if not args.merged_sha:
