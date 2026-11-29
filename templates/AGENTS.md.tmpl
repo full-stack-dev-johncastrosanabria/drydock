@@ -21,6 +21,6 @@
 - Keep to the task: no refactors, features or files the task does not ask for.
 
 ## Never
-- Edit `verify.sh`, `.drydock/`, `.claude/` or `.github/workflows/` inside a block.
+- Edit `verify.sh`, `.drydock/`, `.claude/` or `.github/workflows/` inside a block. Two exceptions: the reviewer writes its reply to the `.drydock/local/review-<id>.md` it was given, and the orchestrator adds a test group's step to `.drydock/verify.json` in the block that writes that group's first test.
 - Add a `TDD-Exempt` trailer to skip a test that can be written. It is only for scaffolding, pure refactors and generated code.
 - Deploy, or run a script that prints a secret: the user runs those, in their own terminal.

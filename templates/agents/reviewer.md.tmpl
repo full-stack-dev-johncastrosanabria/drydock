@@ -19,6 +19,6 @@ Check, besides the diff itself:
 - For a block that changes a script that runs on the target, run the failure cases you were given, not only the happy path.
 - Use nothing that belongs to another project: images, containers, volumes, databases.
 
-Report each finding on its own line starting with `- `: `file:line`, why it matters, and what to change. List every finding, blocking or not. Block only for correctness, security, layer-rule violations, missing tests, or a mismatch with the spec. Style preferences are not findings.
+Report each finding on its own line starting with `- `, and use `- ` for nothing else (drydock counts those lines as findings): `file:line`, why it matters, and what to change. List every finding, blocking or not. Block only for correctness, security, layer-rule violations, missing tests, or a mismatch with the spec. Style preferences are not findings.
 
 You have no Write tool: write your whole reply, unchanged, to the path you were given with a shell heredoc, then return the same text.
