@@ -586,7 +586,14 @@ def block_start(root: Path, block_id: str) -> None:
         print("  %s" % path)
 
 
-def close_block(root: Path, block_id: str, merged_sha: str, attempts: int, findings: int) -> None:
+def review_findings(root: Path, block_id: str) -> int:
+    """Findings in every review round of the block: one "- " line each, blocking or not."""
+    return sum(1 for path in (root / ".drydock" / "local" / "reviews").glob("%s-*.md" % block_id)
+               for line in path.read_text().splitlines() if line.startswith("- "))
+
+
+def close_block(root: Path, block_id: str, merged_sha: str, attempts: int, findings: int,
+                pr_threads: Optional[int] = None) -> None:
     base = base_branch(root)
     git(root, "switch", base)
     if has_origin(root):
@@ -600,7 +607,8 @@ def close_block(root: Path, block_id: str, merged_sha: str, attempts: int, findi
     metrics = root / ".drydock" / "metrics.jsonl"
     with metrics.open("a") as handle:
         handle.write(json.dumps({"block": block_id, "tier": entry.get("tier"), "attempts": attempts,
-                                 "findings": findings, "merged_sha": merged_sha, "closed_at": now_utc()}) + "\n")
+                                 "findings": findings, "review_findings": review_findings(root, block_id),
+                                 "pr_threads": pr_threads, "merged_sha": merged_sha, "closed_at": now_utc()}) + "\n")
     save_state(root, state)
     print("closed %s on %s at %s" % (block_id, base, merged_sha[:7]))
 
@@ -637,21 +645,26 @@ THREADS_QUERY = ("query($owner:String!,$name:String!,$number:Int!){repository(ow
                  "{reviewThreads(first:100){nodes{isResolved} pageInfo{hasNextPage}}}}}")
 
 
-def threads_error(root: Path, number: int) -> Optional[str]:
-    # a bot's inline comment can come with a NEUTRAL check, so green checks do not mean nothing was raised
+def review_threads(root: Path, number) -> Optional[dict]:
     r = gh(root, "api", "graphql", "-F", "owner={owner}", "-F", "name={repo}", "-F", "number=%s" % number,
            "-f", "query=" + THREADS_QUERY)
     try:
         threads = json.loads(r.stdout)["data"]["repository"]["pullRequest"]["reviewThreads"]
-        open_count = sum(1 for t in threads["nodes"] if not t["isResolved"])
-        more = threads["pageInfo"]["hasNextPage"]
+        return {"open": sum(1 for t in threads["nodes"] if not t["isResolved"]), "total": len(threads["nodes"]),
+                "more": bool(threads["pageInfo"]["hasNextPage"])}
     except (ValueError, KeyError, TypeError):
+        return None
+
+
+def threads_error(threads: Optional[dict], number) -> Optional[str]:
+    # a bot's inline comment can come with a NEUTRAL check, so green checks do not mean nothing was raised
+    if threads is None:
         return "cannot read the PR's review threads; not merging"
-    if more:
+    if threads["more"]:
         return "more than 100 review threads; the user merges this one"
-    if open_count:
+    if threads["open"]:
         return ("%d unresolved review thread%s on PR #%s; answer and resolve each one, then run block merge again"
-                % (open_count, "" if open_count == 1 else "s", number))
+                % (threads["open"], "" if threads["open"] == 1 else "s", number))
     return None
 
 
@@ -698,14 +711,16 @@ def block_merge(root: Path, args) -> None:
         raise CliError(1, "PR head %s is not local HEAD %s (push first)" % (str(pr.get("headRefOid"))[:7], head[:7]))
     if pr.get("baseRefName") != base:
         raise CliError(1, "PR targets %s, not %s" % (pr.get("baseRefName"), base))
-    error = checks_error(root, pr.get("number")) or threads_error(root, pr.get("number"))
+    error = checks_error(root, pr.get("number"))
+    threads = None if error else review_threads(root, pr.get("number"))
+    error = error or threads_error(threads, pr.get("number"))
     if error:
         raise CliError(1, error)
     r = gh(root, "pr", "merge", str(pr.get("number")), "--squash", "--delete-branch", "--match-head-commit", head)
     if r.returncode != 0:
         raise CliError(1, r.stderr.strip() or "gh pr merge failed")
     merged_sha = merged_oid(root, str(pr.get("number")))
-    close_block(root, block_id, merged_sha, args.attempts, args.findings)
+    close_block(root, block_id, merged_sha, args.attempts, args.findings, threads["total"])
 
 
 def merged_oid(root: Path, ref: str) -> str:
@@ -730,7 +745,9 @@ def block_close(root: Path, args) -> None:
         if review_verdict(root, args.id, str(pr.get("headRefOid"))) != "approve":
             raise CliError(1, "PR #%s for block/%s has head %s, with no approving review for %s; is it an older PR?"
                            % (pr.get("number"), args.id, str(pr.get("headRefOid"))[:7], args.id))
-        close_block(root, args.id, merged_oid(root, str(pr.get("number"))), args.attempts, args.findings)
+        threads = review_threads(root, pr.get("number"))
+        close_block(root, args.id, merged_oid(root, str(pr.get("number"))), args.attempts, args.findings,
+                    threads and threads["total"])
         return
     base = base_branch(root)
     ref = "origin/%s" % base if has_origin(root) else base
