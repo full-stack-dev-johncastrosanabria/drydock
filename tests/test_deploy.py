@@ -68,6 +68,17 @@ class DeployTests(RepoCase):
         self.set_state(slices_done=["000-earlier"])               # estado sin confirmar: no es código
         self.assertEqual(self.cli("deploy").returncode, 0)
 
+    def test_gate_pass_build_requires_the_quickstart_run(self):        # el revisor final no encontró rastro de quickstart
+        slice_id = self.state()["slice"]
+        self.write(f"specs/{slice_id}/quickstart.md", "1. Open the app.\n")
+        self.push()
+        self.assertEqual(self.cli("deploy").returncode, 0)
+        r = self.cli("gate", "pass", "build", "--next", "review")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn(f"docs/drydock/quickstart-run-{slice_id}.md", r.stderr)
+        self.write(f"docs/drydock/quickstart-run-{slice_id}.md", "| Step | Who | When | Result |\n")
+        self.assertEqual(self.cli("gate", "pass", "build", "--next", "review").returncode, 0)
+
     def test_missing_deploy_json_exits_2(self):
         for text in (None, "{broken", '{"deploy": "x"}'):
             (self.repo / ".drydock/deploy.json").unlink()
