@@ -129,12 +129,23 @@ def render_state(root: Path) -> None:
     )
 
 
-def ensure_gitignore(root: Path) -> None:
+# folders that tools create when a session opens; block start would refuse them as unexpected changes
+TOOL_IGNORES = (".serena/", ".idea/", ".DS_Store", ".claude/settings.local.json")
+
+
+def ignore_lines(root: Path, *entries: str) -> str:
     path = root / ".gitignore"
     text = path.read_text() if path.exists() else ""
-    if ".drydock/local/" not in text.splitlines():
-        text += ("" if not text or text.endswith("\n") else "\n") + ".drydock/local/\n"
+    missing = [e for e in entries if e not in text.splitlines()]
+    if missing:
+        text += ("" if not text or text.endswith("\n") else "\n") + "".join(e + "\n" for e in missing)
         path.write_text(text)
+    return text
+
+
+def ensure_gitignore(root: Path) -> None:
+    path = root / ".gitignore"
+    text = ignore_lines(root, ".drydock/local/")
     # a stack's "bin/" ignore also hides the harness scripts; the negation only works after it, so it goes last
     if subprocess.run(["git", "-C", str(root), "check-ignore", "-q", ".drydock/bin/verify.py"],
                       capture_output=True).returncode == 0:
@@ -867,6 +878,7 @@ def cmd_init(root: Path, args) -> None:
     template = load_json(templates_dir() / "settings.json", {})
     write_json(settings, merge_settings(load_json(settings, {}), {"permissions": template.get("permissions", {})}))
     ensure_gitignore(root)
+    ignore_lines(root, *TOOL_IGNORES)
     save_state(root, {"version": 1, "phase": PHASES[0], "gates": {p: None for p in PHASES},
                       "slice": None, "slices_done": [], "current_block": None})
 
@@ -996,10 +1008,7 @@ def cmd_doc_new(root: Path, args) -> None:
     (root / rel).parent.mkdir(parents=True, exist_ok=True)
     (root / rel).write_text(text)
     if rel == "CLAUDE.local.md":                          # personal: never versioned
-        ignore = root / ".gitignore"
-        lines = ignore.read_text() if ignore.exists() else ""
-        if rel not in lines.splitlines():
-            ignore.write_text(lines + ("" if not lines or lines.endswith("\n") else "\n") + rel + "\n")
+        ignore_lines(root, rel)
     print(rel)
 
 
